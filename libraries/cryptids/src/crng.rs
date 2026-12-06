@@ -23,7 +23,7 @@ cfg_feature_std! {
                 return irox_arch_x86_64::rand::rdseed64()
             }
         }
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             return std::fs::File::open("/dev/urandom").ok()?
             .read_be_u64().ok()
@@ -40,7 +40,7 @@ cfg_feature_std! {
     }
 
     static_init!(get_crng, Option<Arc<Mutex<Chacha20>>>,
-        "Creates and returns a process-wide CRNG seeded from the CPU's entropy generator", {
+        "Creates and returns a process-wide CRNG seeded from the platform's entropy source", {
         for _ in 0..10 {
             if let Some(rnd) = generate_rand_chacha20_stream() {
                 return Some(Arc::new(Mutex::new(rnd)));
@@ -48,10 +48,8 @@ cfg_feature_std! {
         }
         None
     });
-    /// Generate a random number stream using the `rdseed64` instruction
-    ///
-    /// # Panics
-    /// If the underlying CPU cannot generate enough entropy using `rdseed64`
+    /// Generate a random number stream from the platform's entropy source.
+    /// Returns `None` if the source cannot supply enough entropy.
     #[allow(clippy::unwrap_used)]
     pub fn generate_rand_chacha20_stream() -> Option<Chacha20> {
         let mut buf = FixedU8Buf::<44>::new();
