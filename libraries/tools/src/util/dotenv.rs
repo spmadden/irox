@@ -77,7 +77,8 @@ pub fn load_dotenv<P: AsRef<Path>>(path: P) -> Result<BTreeMap<String, String>, 
                 }
                 Sep::Comment => {
                     check_add!(key, data, varbls);
-                    key = None;
+                    // Comment text cannot open a quoted value or contain an assignment.
+                    parser.discard_line();
                 }
                 Sep::LineEnding(_) => {
                     check_add!(key, data, varbls);

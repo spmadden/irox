@@ -202,15 +202,19 @@ fn build() -> Result<(), Error> {
 }
 
 fn test() -> Result<(), Error> {
+    // ring's Darwin ARM64 feature checks can fail with the runner's native CPU.
+    // https://github.com/briansmith/ring/discussions/2528
+    let rustflags = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        "-Copt-level=1 -Ccodegen-units=1 -Cembed-bitcode=no"
+    } else {
+        "-Copt-level=1 -Ctarget-cpu=native -Ccodegen-units=1 -Cembed-bitcode=no"
+    };
     for feature in FEATURE_ARGS {
         logstart(format!("test-{feature}").as_str());
         exec_passthru_env(
             "cargo",
             &["test", "--all-targets", feature, "--color=always"],
-            [(
-                "RUSTFLAGS",
-                "-Copt-level=1 -Ctarget-cpu=native -Ccodegen-units=1 -Cembed-bitcode=no",
-            )],
+            [("RUSTFLAGS", rustflags)],
         )?;
         logend();
     }

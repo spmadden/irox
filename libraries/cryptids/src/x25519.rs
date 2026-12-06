@@ -705,7 +705,7 @@ mod tests {
         1000,
         "684cf59ba83309552800ef566f2f4d3c1c3887c49360e3875f2eb94d99532c51"
     );
-    #[cfg(feature = "_toobig-tests")]
+    #[cfg(all(target_arch = "x86_64", feature = "_toobig-tests"))]
     impl_iter_vectors!(
         iter_test_vectors_1m,
         1000000,

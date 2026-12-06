@@ -2,6 +2,7 @@
 // Copyright 2025-2026 IROX Contributors
 //
 
+use alloc::vec::Vec;
 use core::fmt::Formatter;
 use irox_bits::{BitStreamDecoder, Bits, BitsError, BitsErrorKind};
 use irox_tools::cfg_feature_egui;

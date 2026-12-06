@@ -4,13 +4,27 @@
 
 use crate::error::{Error, ErrorKind};
 use irox_log::log::warn;
+use std::env;
 use std::ffi::OsStr;
 use std::fmt::Arguments;
 use std::fs::OpenOptions;
 use std::io::{BufRead, Read, Write};
-use std::process::Stdio;
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+
+const TOOL_INSTALL_ROOT: &str = ".cargo";
+
+fn command(program: &str) -> Result<Command, Error> {
+    let mut command = Command::new(program);
+    // Cargo discovers the builder's locally installed subcommands through PATH.
+    let tool_bin = env::current_dir()?.join(TOOL_INSTALL_ROOT).join("bin");
+    let path = env::var_os("PATH").unwrap_or_default();
+    let path = env::join_paths(std::iter::once(tool_bin).chain(env::split_paths(&path)))
+        .map_err(std::io::Error::other)?;
+    command.env("PATH", path);
+    Ok(command)
+}
 
 pub fn get_modules() -> Result<Vec<String>, Error> {
     install_update("cargo-describe");
@@ -48,7 +62,7 @@ where
     K: AsRef<OsStr>,
     V: AsRef<OsStr>,
 {
-    let mut child = std::process::Command::new(cmd)
+    let mut child = command(cmd)?
         .args(args)
         .envs(vars)
         .stderr(Stdio::piped())
@@ -119,7 +133,7 @@ where
 }
 
 pub fn exec_stdout_lines(cmd: &str, args: &[&str]) -> Result<Vec<String>, Error> {
-    let output = std::process::Command::new(cmd)
+    let output = command(cmd)?
         .args(args)
         .output()
         .unwrap_or_else(|_| panic!("Unable to spawn command: {cmd} {}", args.join(" ")));
@@ -127,7 +141,11 @@ pub fn exec_stdout_lines(cmd: &str, args: &[&str]) -> Result<Vec<String>, Error>
         Some(c) => {
             if c != 0 {
                 return Err(Error {
-                    msg: format!("Command exited with code {c}: {cmd} {}", args.join(" ")),
+                    msg: format!(
+                        "Command exited with code {c}: {cmd} {}\n{}",
+                        args.join(" "),
+                        String::from_utf8_lossy(&output.stderr).trim_end()
+                    ),
                     kind: ErrorKind::SubprocessError,
                 });
             }
@@ -144,7 +162,7 @@ pub fn exec_stdout_lines(cmd: &str, args: &[&str]) -> Result<Vec<String>, Error>
 }
 
 pub fn exec_stdout_file(cmd: &str, args: &[&str], file: &str) -> Result<(), Error> {
-    let mut child = std::process::Command::new(cmd)
+    let mut child = command(cmd)?
         .args(args)
         .stderr(Stdio::piped())
         .stdout(Stdio::piped())
@@ -226,7 +244,7 @@ where
     K: AsRef<OsStr>,
     V: AsRef<OsStr>,
 {
-    let mut child = std::process::Command::new(cmd)
+    let mut child = command(cmd)?
         .args(args)
         .envs(vars)
         .stdin(Stdio::inherit())
@@ -258,9 +276,12 @@ where
 pub fn install_update(tool: &str) {
     if let Err(e) = exec(
         "cargo",
-        &["+stable", "install",
+        &[
+            "+stable",
+            "install",
             "--locked",
-            "--root", "./.cargo",
+            "--root",
+            TOOL_INSTALL_ROOT,
             "--color=always",
             tool,
         ],
@@ -275,8 +296,10 @@ pub fn install_update_version(tool: &str, version: &str) {
             "+stable",
             "install",
             "--locked",
-            "--root", "./.cargo",
-            "--version", version,
+            "--root",
+            TOOL_INSTALL_ROOT,
+            "--version",
+            version,
             "--color=always",
             tool,
         ],

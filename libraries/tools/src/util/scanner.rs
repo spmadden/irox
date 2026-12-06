@@ -336,6 +336,16 @@ impl<'a, T: Bits + Sized, R: Clone> Scanner<'a, T, R> {
         self.reader.drain(..len);
     }
 
+    #[cfg(feature = "std")]
+    pub(crate) fn discard_line(&mut self) {
+        for byte in self.reader.by_ref() {
+            if matches!(byte, b'\r' | b'\n') {
+                break;
+            }
+        }
+        self.reader.consume_read_buffer();
+    }
+
     pub fn take_back(self) -> Buffer<'a, T> {
         self.reader
     }

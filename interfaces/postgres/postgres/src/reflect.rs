@@ -181,7 +181,8 @@ mod tests {
         Ok(())
     }
     #[tokio::test]
-    pub async fn test1() -> Result<(), Error> {
+    #[ignore = "requires a live PostgreSQL database configured through PGHOST and related variables"]
+    pub async fn reflect_live_database() -> Result<(), Error> {
         let config = crate::connection::config_from_env();
 
         let (mut conn, worker) = DbConnBuilder::default()

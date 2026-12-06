@@ -241,12 +241,12 @@ fn relation_preserves_missing_keys_and_stores_keys_instead_of_labels() {
         &mut field,
     );
     let (_, output) = editor_frame(&ctx, vec![], &relation, &mut field);
-    let (result, _) = editor_frame(
-        &ctx,
-        click(text_pos(&output, "NULL").unwrap()),
-        &relation,
-        &mut field,
-    );
+    assert!(text_pos(&output, "NULL").is_none());
+    let north = text_pos(&output, "North").unwrap();
+    let central = text_positions(&output, "Central").next_back().unwrap();
+    // The blank option is one row above the first named option.
+    let blank = pos2(north.x, north.y - (central.y - north.y));
+    let (result, _) = editor_frame(&ctx, click(blank), &relation, &mut field);
     assert!(result.valid);
     assert!(result.response.changed());
     assert_eq!(field.value, None);
