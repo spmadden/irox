@@ -15,6 +15,10 @@ readme = "README.md"
 [lints]
 workspace = true
 
+[features]
+desktop-updater = ["dep:irox-cryptids", "dep:irox-time", "dep:native-tls", "dep:serde_json", "dep:url", "serde/derive", "ureq/native-tls", "dep:windows", "dep:irox-winpe"]
+profiling = ["desktop-updater", "dep:profiling"]
+
 [dependencies]
 irox-log = {workspace = true, features = ["std"]}
 irox-bits = {workspace = true, features = ["std"]}
@@ -22,6 +26,22 @@ irox-tools = {workspace = true, features = ["std"]}
 irox-types = {workspace = true, features = []}
 irox-openpgp = {workspace = true, features = []}
 
-ureq = {workspace = true, features = []}
 serde = {workspace = true}
 toml = {workspace = true}
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ureq = { workspace = true }
+irox-cryptids = { workspace = true, optional = true }
+irox-time = { workspace = true, features = ["std"], optional = true }
+native-tls = { workspace = true, optional = true }
+profiling = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+url = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Security_Cryptography"], optional = true }
+irox-winpe = { workspace = true, features = ["authenticode"], optional = true }
+
+[[example]]
+name = "update-desktop"
+required-features = ["desktop-updater"]

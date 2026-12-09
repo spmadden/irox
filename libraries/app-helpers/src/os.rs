@@ -30,12 +30,41 @@ impl OperatingSystem {
         }
     }
 
+    /// Home of the current OS user. Foreign targets and WebAssembly have no
+    /// local home in the current process.
     pub fn home_dir(&self) -> Option<PathBuf> {
-        None
+        if *self == Self::Wasm || *self != Self::identify_by_target() {
+            return None;
+        }
+        std::env::home_dir().filter(|home| home.is_absolute())
     }
 
+    /// Per-user, non-roaming application data on the running operating system.
     pub fn appdata_local(&self) -> Option<PathBuf> {
-        None
+        if *self != Self::identify_by_target() {
+            return None;
+        }
+        let absolute_env = |name| {
+            std::env::var_os(name)
+                .map(PathBuf::from)
+                .filter(|dir| dir.is_absolute())
+        };
+        match self {
+            Self::Windows => absolute_env("LOCALAPPDATA").or_else(|| {
+                self.home_dir()
+                    .map(|home| home.join("AppData").join("Local"))
+            }),
+            Self::Other("macos") => self
+                .home_dir()
+                .map(|home| home.join("Library").join("Application Support")),
+            Self::Linux | Self::Other(_) if cfg!(unix) => {
+                absolute_env("XDG_DATA_HOME").or_else(|| {
+                    self.home_dir()
+                        .map(|home| home.join(".local").join("share"))
+                })
+            }
+            _ => None,
+        }
     }
 }
 

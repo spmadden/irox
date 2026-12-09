@@ -45,10 +45,23 @@ requiring access to a past chat or a private wiki. Update facts when the code ch
 - Identify the interfaces: types, units, coordinate/reference frames, valid ranges,
   precision, ownership, timing, failure behavior, and platform/feature constraints.
   Record material assumptions in code documentation or the change description.
-- Prefer a small working solution built from existing components. Minimize new
-  dependencies and interactions, not merely line count. A user's constraint such
-  as “no additional external dependencies” is an acceptance criterion, including
-  for examples. Check workspace dependencies and internal crates first.
+- Before changing an existing method or module, trace its callers and identify
+  which inputs and failure behaviors would change. If one caller needs different
+  behavior, consider handling it there. Use fixtures and history to establish what
+  a compatibility workaround preserves. Document surprising contracts in rustdoc
+  and cover them with a regression test before a rewrite. Ask the maintainer when
+  the intended behavior is still unclear and the decision would affect callers.
+- Start with IROX crates and existing workspace dependencies. Obtain maintainer
+  approval before adding any new third-party dependency, including for tests and
+  examples. Describe the specific missing capability, the existing options you
+  investigated, and the tradeoffs of the proposed addition.
+- Implement missing capabilities in pure Rust. At trust boundaries, identify
+  which inputs the application trusts and what it must verify before acting.
+  Never implement a missing capability by writing and invoking a shell script
+  (including PowerShell or Bash). If a Rust implementation is infeasible, bring
+  the specific gap and tradeoffs to the maintainer before choosing a fallback.
+  Account for programs the application invokes and identify publisher-only or
+  test-only tools separately.
 - Explain consequential tradeoffs and challenge an approach when evidence warrants
   it. Correct mistaken assumptions promptly. “Temporary” code should still meet
   the requirements; avoid speculative frameworks and unrelated cleanup.
@@ -67,10 +80,25 @@ requiring access to a past chat or a private wiki. Update facts when the code ch
 - Prefer manifest inheritance (`workspace = true`) for dependencies, package
   metadata, and lints. Check the actual Cargo package name: directory names are
   not always package names (`libraries/network` is `irox-networking`).
-- Preserve each crate's `no_std`, `alloc`, and `std` boundaries. Prefer `core`
-  and `alloc` where supported; gate filesystem, networking, threading, and GUI
-  functionality appropriately. Do not turn on default features globally to make
-  a local example compile. Native and wasm have different capabilities.
+- Write reusable code to work without `std` or heap allocation wherever feasible.
+  Start with `core`, `irox_bits`, and `irox_tools`. Gate code that needs a heap
+  behind `alloc` and code that needs OS services behind `std`. Check the affected
+  crate with its minimal supported features, including the features its
+  dependencies enable. Keep feature changes local.
+- Prefer `irox_bits` over `std::io` wherever its traits meet the caller's
+  contract. Use `Bits` and `MutBits` for streams and `SeekRead` for positional
+  reads. Confine unavoidable `std` APIs to the code that needs them.
+- Use the quantity and coordinate types in `irox_units` and `irox_carto` so
+  the compiler can distinguish lengths from angles and latitude from longitude.
+  Use their conversion APIs where units or coordinate representations change.
+- Prefer `irox_time` over `std::time`. Pass timestamps and durations as typed
+  values, such as `irox_time::epoch::UnixTimestamp` and `irox_time::Duration`.
+  For an allocation-free crate that only needs a duration, the same type is
+  available directly as `irox_units::units::duration::Duration`.
+  When a file format or external API specifies a numeric time field, decode it
+  into the appropriate type at the boundary and encode it there on output. Keep
+  the unit and, for timestamps, the epoch explicit. Preserve monotonic clock
+  semantics for elapsed-time measurements and deadlines.
 - Unsafe code is forbidden by the workspace lints. Follow the surrounding SPDX
   and copyright header convention. Follow local error types and `Result`-based
   propagation; avoid panicking on malformed external input or silently claiming
