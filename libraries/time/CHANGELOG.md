@@ -1,5 +1,30 @@
 
 
+## v0.7.0 (2026-12-14)
+
+### Chore
+
+ - <csr-id-988b0f719d151ae6c9131fadad689125f8fb043d/> bump log & time for release
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 1 commit contributed to the release.
+ - 40 days passed between releases.
+ - 1 commit was understood as [conventional](https://www.conventionalcommits.org).
+ - 0 issues like '(#ID)' were seen in commit messages
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **Uncategorized**
+    - Bump log & time for release ([`988b0f7`](https://github.com/spmadden/irox/commit/988b0f719d151ae6c9131fadad689125f8fb043d))
+</details>
+
 ## v0.6.0 (2026-11-04)
 
 ### Chore
@@ -19,7 +44,7 @@
 
 <csr-read-only-do-not-edit/>
 
- - 5 commits contributed to the release.
+ - 6 commits contributed to the release.
  - 275 days passed between releases.
  - 4 commits were understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
@@ -31,6 +56,7 @@
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release irox-time v0.6.0 ([`41cda9f`](https://github.com/spmadden/irox/commit/41cda9f388e381e5cfe0f087b0731bc19ef1f15c))
     - Release irox-enums_derive v0.3.0, safety bump 29 crates ([`b5c9e4a`](https://github.com/spmadden/irox/commit/b5c9e4aca7410c9d0c2cb670f49c9dd9dc711bf3))
     - Fix wasm/time call in epoch ([`ba5cdc4`](https://github.com/spmadden/irox/commit/ba5cdc46c1f2f962a6e7a229383f1814ad3fe8c9))
     - Fix wasm/time call in epoch ([`776b96f`](https://github.com/spmadden/irox/commit/776b96f208405995ebae9ce4be741ebc9d34c1f1))
