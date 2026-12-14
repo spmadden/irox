@@ -2429,7 +2429,7 @@ dependencies = [
 
 [[package]]
 name = "irox-log"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "irox-time",
  "irox-tools",
@@ -2653,7 +2653,7 @@ dependencies = [
 
 [[package]]
 name = "irox-time"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "irox-enums 0.3.0",
  "irox-fixedmath",
