@@ -1,5 +1,40 @@
 
 
+## v0.2.1 (2026-12-14)
+
+### Bug Fixes
+
+ - <csr-id-20a49ccc4eb8e5b0b45673c583a1e775f63b107e/> split the random seed without panicking
+   Convert the fixed-size seed into its key and nonce through fallible slice operations so the documented Option API passes the strict panic lint.
+ - <csr-id-c52587d1107b3d46a32a6cba84d88f5310b7d1ed/> use the macOS system entropy source
+   Read from /dev/urandom on macOS so Apple Silicon can seed the random stream. Keep the seed-generation test active on all platforms that already run it.
+
+### Test
+
+ - <csr-id-31fcf276282bc6094c7012b4c76382017e24f065/> guard the x86-64 X25519 stress test
+   Match the architecture guard on the iterative vector macro and its other callers so all-features test builds compile on ARM64.
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 3 commits contributed to the release over the course of 8 calendar days.
+ - 40 days passed between releases.
+ - 3 commits were understood as [conventional](https://www.conventionalcommits.org).
+ - 0 issues like '(#ID)' were seen in commit messages
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **Uncategorized**
+    - Guard the x86-64 X25519 stress test ([`31fcf27`](https://github.com/spmadden/irox/commit/31fcf276282bc6094c7012b4c76382017e24f065))
+    - Split the random seed without panicking ([`20a49cc`](https://github.com/spmadden/irox/commit/20a49ccc4eb8e5b0b45673c583a1e775f63b107e))
+    - Use the macOS system entropy source ([`c52587d`](https://github.com/spmadden/irox/commit/c52587d1107b3d46a32a6cba84d88f5310b7d1ed))
+</details>
+
 ## v0.2.0 (2026-11-04)
 
 ### Chore
@@ -25,7 +60,7 @@
 
 <csr-read-only-do-not-edit/>
 
- - 11 commits contributed to the release over the course of 274 calendar days.
+ - 12 commits contributed to the release over the course of 274 calendar days.
  - 276 days passed between releases.
  - 10 commits were understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
@@ -37,6 +72,7 @@
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release irox-cryptids v0.2.0 ([`4131cef`](https://github.com/spmadden/irox/commit/4131cef89447a77cb82fa559d0859b4f0dcdd08d))
     - Release irox-enums_derive v0.3.0, safety bump 29 crates ([`b5c9e4a`](https://github.com/spmadden/irox/commit/b5c9e4aca7410c9d0c2cb670f49c9dd9dc711bf3))
     - Update to rust 1.98, cleanup lints ([`d852f3f`](https://github.com/spmadden/irox/commit/d852f3f634768b5f6632d9dc3d20f774badda2e2))
     - Improved conversions between montgomery and edwards for XEdDSA signing keypair ([`7bed053`](https://github.com/spmadden/irox/commit/7bed0533fe76c6a8d9e809b326e9a1c57931f168))
