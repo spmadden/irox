@@ -48,6 +48,10 @@ pub extern crate irox_networking;
 pub extern crate irox_nmea0183;
 #[cfg(feature = "openpgp")]
 pub extern crate irox_openpgp;
+#[cfg(feature = "pgderive")]
+pub extern crate irox_pgderive;
+#[cfg(feature = "postgres")]
+pub extern crate irox_postgres;
 #[cfg(feature = "progress")]
 pub extern crate irox_progress;
 #[cfg(feature = "protobuf")]
@@ -188,3 +192,9 @@ pub use irox_winlocation_api as winlocation_api;
 
 #[cfg(feature = "zip")]
 pub use irox_zip as zip;
+
+#[cfg(feature = "postgres")]
+pub use irox_postgres as postgres;
+
+#[cfg(feature = "pgderive")]
+pub use irox_pgderive as pgderive;
