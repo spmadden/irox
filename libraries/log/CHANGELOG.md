@@ -1,5 +1,30 @@
 
 
+## v0.4.0 (2026-12-14)
+
+### Chore
+
+ - <csr-id-988b0f719d151ae6c9131fadad689125f8fb043d/> bump log & time for release
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 1 commit contributed to the release.
+ - 40 days passed between releases.
+ - 1 commit was understood as [conventional](https://www.conventionalcommits.org).
+ - 0 issues like '(#ID)' were seen in commit messages
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **Uncategorized**
+    - Bump log & time for release ([`988b0f7`](https://github.com/spmadden/irox/commit/988b0f719d151ae6c9131fadad689125f8fb043d))
+</details>
+
 ## v0.3.0 (2026-11-04)
 
 ### New Features
@@ -14,7 +39,7 @@
 
 <csr-read-only-do-not-edit/>
 
- - 3 commits contributed to the release.
+ - 4 commits contributed to the release.
  - 647 days passed between releases.
  - 2 commits were understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
@@ -26,6 +51,7 @@
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release irox-log v0.3.0 ([`6db48b1`](https://github.com/spmadden/irox/commit/6db48b14dae2e8d5bfb2358a4d4a9f1b0a558ab2))
     - Release irox-enums_derive v0.3.0, safety bump 29 crates ([`b5c9e4a`](https://github.com/spmadden/irox/commit/b5c9e4aca7410c9d0c2cb670f49c9dd9dc711bf3))
     - Fix alloc=>std features ([`a242f8c`](https://github.com/spmadden/irox/commit/a242f8c14318a6feb230b348019151e942dbde15))
     - New multi-appender support ([`5189359`](https://github.com/spmadden/irox/commit/51893591ec7b3a9d09dc3bf86d5fc71d85e028c0))
