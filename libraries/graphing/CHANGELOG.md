@@ -1,5 +1,30 @@
 
 
+## v0.1.1 (2026-12-14)
+
+### New Features
+
+ - <csr-id-554c856cc0bb77a65e58d1be6f625abc025d7752/> upgrade egui to 0.37
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 1 commit contributed to the release over the course of 32 calendar days.
+ - 40 days passed between releases.
+ - 1 commit was understood as [conventional](https://www.conventionalcommits.org).
+ - 0 issues like '(#ID)' were seen in commit messages
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **Uncategorized**
+    - Upgrade egui to 0.37 ([`554c856`](https://github.com/spmadden/irox/commit/554c856cc0bb77a65e58d1be6f625abc025d7752))
+</details>
+
 ## v0.1.0 (2026-11-04)
 
 ### Chore
@@ -76,7 +101,7 @@
 
 <csr-read-only-do-not-edit/>
 
- - 52 commits contributed to the release over the course of 324 calendar days.
+ - 53 commits contributed to the release over the course of 324 calendar days.
  - 50 commits were understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
 
@@ -87,6 +112,7 @@
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release irox-graphing v0.1.0 ([`c2f1229`](https://github.com/spmadden/irox/commit/c2f12296a382d80d24d4b975019a31f430a22fe4))
     - Update to rust 1.97, cleanup lints ([`50b5d0e`](https://github.com/spmadden/irox/commit/50b5d0e18a05b2e7b1da475efbccecf2c883af71))
     - Zoom example function in disjoint ([`0c18632`](https://github.com/spmadden/irox/commit/0c18632e81afe11eac878420be2b38958544ef73))
     - Search widget wasn't correctly matching cases ([`44ed6bc`](https://github.com/spmadden/irox/commit/44ed6bc339f5bd55a01814323e629a49ffb0bdd1))
