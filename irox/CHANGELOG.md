@@ -1,6 +1,44 @@
 
 
 
+## v0.11.0 (2026-12-14)
+
+### Chore
+
+ - <csr-id-e013c8781b3ce3b5bd81905ffe13d9d202038ad4/> bump geometry for release
+ - <csr-id-988b0f719d151ae6c9131fadad689125f8fb043d/> bump log & time for release
+
+### New Features
+
+ - <csr-id-4ba0ace8f27f74f4fdfa1a7685cb591de04ced3f/> add postgres to main irox export, bump to version 0.11.0
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 9 commits contributed to the release.
+ - 40 days passed between releases.
+ - 3 commits were understood as [conventional](https://www.conventionalcommits.org).
+ - 0 issues like '(#ID)' were seen in commit messages
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **Uncategorized**
+    - Release irox-graphing v0.1.1 ([`49ce852`](https://github.com/spmadden/irox/commit/49ce852eeb05ebf80d9a97670a3aee094a1ff033))
+    - Release irox-dot v0.2.1 ([`7fc1667`](https://github.com/spmadden/irox/commit/7fc166719b67a4c6517aae043806a5c333fe04c1))
+    - Release irox-cryptids v0.2.1 ([`7160905`](https://github.com/spmadden/irox/commit/7160905346f64c602be6dfbcfc7b570d4555d706))
+    - Release irox-egui-extras v0.8.1 ([`f4b0818`](https://github.com/spmadden/irox/commit/f4b081847705cf55ab4a982127ba139aee4df96e))
+    - Bump geometry for release ([`e013c87`](https://github.com/spmadden/irox/commit/e013c8781b3ce3b5bd81905ffe13d9d202038ad4))
+    - Release irox-imagery v0.2.1 ([`41503f2`](https://github.com/spmadden/irox/commit/41503f2c4ad688dc5b224c5e0b07cf656fc9395d))
+    - Bump log & time for release ([`988b0f7`](https://github.com/spmadden/irox/commit/988b0f719d151ae6c9131fadad689125f8fb043d))
+    - Release irox-tools v0.12.1 ([`5e689f2`](https://github.com/spmadden/irox/commit/5e689f251447b8f9f938e4efa0cf43fe03223d2b))
+    - Add postgres to main irox export, bump to version 0.11.0 ([`4ba0ace`](https://github.com/spmadden/irox/commit/4ba0ace8f27f74f4fdfa1a7685cb591de04ced3f))
+</details>
+
 ## v0.10.0 (2026-11-04)
 
 ### Chore
@@ -44,7 +82,7 @@
 
 <csr-read-only-do-not-edit/>
 
- - 33 commits contributed to the release.
+ - 34 commits contributed to the release.
  - 605 days passed between releases.
  - 25 commits were understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
@@ -56,6 +94,7 @@
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release irox v0.10.0 ([`fd049ad`](https://github.com/spmadden/irox/commit/fd049adc1c8cfe1c756898f453aa9997d525c7c3))
     - Release irox-enums_derive v0.3.0, safety bump 29 crates ([`b5c9e4a`](https://github.com/spmadden/irox/commit/b5c9e4aca7410c9d0c2cb670f49c9dd9dc711bf3))
     - Release irox-derive-helpers v0.1.2 ([`7d09d97`](https://github.com/spmadden/irox/commit/7d09d97c776f93856f15775bb2fd0bcfbad6c3a3))
     - Bump irox-bits to 0.6.0 for release ([`ac4fbd1`](https://github.com/spmadden/irox/commit/ac4fbd1289190ecdf910de8c5dd89f017b0f2b87))
