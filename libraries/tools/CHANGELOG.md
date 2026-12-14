@@ -1,6 +1,32 @@
 
 
 
+## v0.12.1 (2026-12-14)
+
+### Bug Fixes
+
+ - <csr-id-c00793a5a8d93854a356fcc247b7844334e58712/> skip dotenv comment text
+   Discard the rest of the line after a comment marker so quotes in comments cannot affect later assignments.
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 1 commit contributed to the release over the course of 8 calendar days.
+ - 40 days passed between releases.
+ - 1 commit was understood as [conventional](https://www.conventionalcommits.org).
+ - 0 issues like '(#ID)' were seen in commit messages
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **Uncategorized**
+    - Skip dotenv comment text ([`c00793a`](https://github.com/spmadden/irox/commit/c00793a5a8d93854a356fcc247b7844334e58712))
+</details>
+
 ## v0.12.0 (2026-11-04)
 
 ### Chore
@@ -71,7 +97,7 @@
 
 <csr-read-only-do-not-edit/>
 
- - 50 commits contributed to the release over the course of 241 calendar days.
+ - 51 commits contributed to the release over the course of 241 calendar days.
  - 276 days passed between releases.
  - 49 commits were understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
@@ -83,6 +109,7 @@
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release irox-tools v0.12.0 ([`413a9e8`](https://github.com/spmadden/irox/commit/413a9e873660f0d4e11841575522a17790ae995c))
     - Release irox-enums_derive v0.3.0, safety bump 29 crates ([`b5c9e4a`](https://github.com/spmadden/irox/commit/b5c9e4aca7410c9d0c2cb670f49c9dd9dc711bf3))
     - Update to rust 1.98, cleanup lints ([`d852f3f`](https://github.com/spmadden/irox/commit/d852f3f634768b5f6632d9dc3d20f774badda2e2))
     - Update to rust 1.97, cleanup lints ([`50b5d0e`](https://github.com/spmadden/irox/commit/50b5d0e18a05b2e7b1da475efbccecf2c883af71))
