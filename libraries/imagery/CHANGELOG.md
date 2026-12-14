@@ -1,5 +1,36 @@
 
 
+## v0.2.1 (2026-12-14)
+
+### New Features
+
+ - <csr-id-32a22dd2930c45dc9821ecef7d7f0647029bc14b/> Ability to handle indexed color PNGs
+
+### Bug Fixes
+
+ - <csr-id-cd167a0cf17b989aae523cfbd394c08ce37edcb9/> import Vec in no_std builds
+   Use alloc::vec::Vec for indexed colors so the standalone imagery feature compiles without std.
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 2 commits contributed to the release over the course of 28 calendar days.
+ - 40 days passed between releases.
+ - 2 commits were understood as [conventional](https://www.conventionalcommits.org).
+ - 0 issues like '(#ID)' were seen in commit messages
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **Uncategorized**
+    - Import Vec in no_std builds ([`cd167a0`](https://github.com/spmadden/irox/commit/cd167a0cf17b989aae523cfbd394c08ce37edcb9))
+    - Ability to handle indexed color PNGs ([`32a22dd`](https://github.com/spmadden/irox/commit/32a22dd2930c45dc9821ecef7d7f0647029bc14b))
+</details>
+
 ## v0.2.0 (2026-11-04)
 
 ### Chore
@@ -44,7 +75,7 @@
 
 <csr-read-only-do-not-edit/>
 
- - 27 commits contributed to the release.
+ - 28 commits contributed to the release.
  - 613 days passed between releases.
  - 26 commits were understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
@@ -56,6 +87,7 @@
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release irox-imagery v0.2.0 ([`9bd1204`](https://github.com/spmadden/irox/commit/9bd1204a2067d230c044781ec8d826ff602e3ebf))
     - Release irox-enums_derive v0.3.0, safety bump 29 crates ([`b5c9e4a`](https://github.com/spmadden/irox/commit/b5c9e4aca7410c9d0c2cb670f49c9dd9dc711bf3))
     - Update to rust 1.97, cleanup lints ([`50b5d0e`](https://github.com/spmadden/irox/commit/50b5d0e18a05b2e7b1da475efbccecf2c883af71))
     - Some prelim work on autogenerating colors ([`c8d4a08`](https://github.com/spmadden/irox/commit/c8d4a081f3285949934ec24296de3c8e63fcc4b1))
