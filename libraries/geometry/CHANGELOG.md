@@ -1,5 +1,30 @@
 
 
+## v0.3.0 (2026-12-14)
+
+### Chore
+
+ - <csr-id-e013c8781b3ce3b5bd81905ffe13d9d202038ad4/> bump geometry for release
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 1 commit contributed to the release.
+ - 40 days passed between releases.
+ - 1 commit was understood as [conventional](https://www.conventionalcommits.org).
+ - 0 issues like '(#ID)' were seen in commit messages
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **Uncategorized**
+    - Bump geometry for release ([`e013c87`](https://github.com/spmadden/irox/commit/e013c8781b3ce3b5bd81905ffe13d9d202038ad4))
+</details>
+
 ## v0.2.0 (2026-11-04)
 
 ### New Features
@@ -26,7 +51,7 @@
 
 <csr-read-only-do-not-edit/>
 
- - 12 commits contributed to the release over the course of 273 calendar days.
+ - 13 commits contributed to the release over the course of 273 calendar days.
  - 276 days passed between releases.
  - 11 commits were understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
@@ -38,6 +63,7 @@
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release irox-geometry v0.2.0 ([`6e2c330`](https://github.com/spmadden/irox/commit/6e2c330ad4581850177ffe81e46d8a1320e2698a))
     - Release irox-enums_derive v0.3.0, safety bump 29 crates ([`b5c9e4a`](https://github.com/spmadden/irox/commit/b5c9e4aca7410c9d0c2cb670f49c9dd9dc711bf3))
     - Fix math for bounding box ([`d9e394c`](https://github.com/spmadden/irox/commit/d9e394c09c08c06e93e1f2bc651e7815281821e6))
     - Fixed Line intersection, add polygon contains, MinValue and MaxValue for Point and Rectangle ([`80977a0`](https://github.com/spmadden/irox/commit/80977a0b3ff06de82c0843ed4f21c483af0383d1))
