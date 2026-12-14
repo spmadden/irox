@@ -1,5 +1,30 @@
 
 
+## v0.2.1 (2026-12-14)
+
+### New Features
+
+ - <csr-id-554c856cc0bb77a65e58d1be6f625abc025d7752/> upgrade egui to 0.37
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 1 commit contributed to the release over the course of 32 calendar days.
+ - 40 days passed between releases.
+ - 1 commit was understood as [conventional](https://www.conventionalcommits.org).
+ - 0 issues like '(#ID)' were seen in commit messages
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **Uncategorized**
+    - Upgrade egui to 0.37 ([`554c856`](https://github.com/spmadden/irox/commit/554c856cc0bb77a65e58d1be6f625abc025d7752))
+</details>
+
 ## v0.2.0 (2026-11-04)
 
 ### Chore
@@ -26,7 +51,7 @@
 
 <csr-read-only-do-not-edit/>
 
- - 9 commits contributed to the release over the course of 298 calendar days.
+ - 10 commits contributed to the release over the course of 298 calendar days.
  - 860 days passed between releases.
  - 8 commits were understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
@@ -38,6 +63,7 @@
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release irox-dot v0.2.0 ([`f38438f`](https://github.com/spmadden/irox/commit/f38438f30cddd4a30687bdb0fd50e9d0a9671862))
     - Release irox-enums_derive v0.3.0, safety bump 29 crates ([`b5c9e4a`](https://github.com/spmadden/irox/commit/b5c9e4aca7410c9d0c2cb670f49c9dd9dc711bf3))
     - Update to rust 1.97, cleanup lints ([`50b5d0e`](https://github.com/spmadden/irox/commit/50b5d0e18a05b2e7b1da475efbccecf2c883af71))
     - Clean up features ([`b603d3d`](https://github.com/spmadden/irox/commit/b603d3d0994a4d0a3287d98f68ba6e253b59d173))

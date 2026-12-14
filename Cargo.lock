@@ -2158,7 +2158,7 @@ checksum = "9d7288125ff5484905162256928b5c1960713a2d1306af3cc0227a10d97f9f31"
 
 [[package]]
 name = "irox-dot"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "irox-bits",
  "irox-egui-extras",
