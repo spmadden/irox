@@ -1,6 +1,51 @@
 
 
 
+## v0.8.1 (2026-12-14)
+
+### New Features
+
+ - <csr-id-ba524f56fb605e96998baf95d14fe0cc0b4deffd/> new editable widgets
+ - <csr-id-0a895de6c127d5ab3f636a72c872327853b80be7/> Add new slippy map widget.
+ - <csr-id-554c856cc0bb77a65e58d1be6f625abc025d7752/> upgrade egui to 0.37
+
+### Bug Fixes
+
+ - <csr-id-0898e34d4758e571d8ac94c465a18459e4211207/> fixup lints and warnings
+
+### Other
+
+ - <csr-id-7f7c3d42f906588b32f871ff6e5200f2d4f6be66/> starting new restricted value editor
+
+### Test
+
+ - <csr-id-8e8592adee8c3d82d23c1e248f61d12c8e95f2fc/> exercise the blank relation option
+   Locate the blank row from the rendered options and check that selecting it clears the relation.
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 6 commits contributed to the release over the course of 32 calendar days.
+ - 40 days passed between releases.
+ - 6 commits were understood as [conventional](https://www.conventionalcommits.org).
+ - 0 issues like '(#ID)' were seen in commit messages
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **Uncategorized**
+    - Exercise the blank relation option ([`8e8592a`](https://github.com/spmadden/irox/commit/8e8592adee8c3d82d23c1e248f61d12c8e95f2fc))
+    - Fixup lints and warnings ([`0898e34`](https://github.com/spmadden/irox/commit/0898e34d4758e571d8ac94c465a18459e4211207))
+    - New editable widgets ([`ba524f5`](https://github.com/spmadden/irox/commit/ba524f56fb605e96998baf95d14fe0cc0b4deffd))
+    - Add new slippy map widget. ([`0a895de`](https://github.com/spmadden/irox/commit/0a895de6c127d5ab3f636a72c872327853b80be7))
+    - Upgrade egui to 0.37 ([`554c856`](https://github.com/spmadden/irox/commit/554c856cc0bb77a65e58d1be6f625abc025d7752))
+    - Starting new restricted value editor ([`7f7c3d4`](https://github.com/spmadden/irox/commit/7f7c3d42f906588b32f871ff6e5200f2d4f6be66))
+</details>
+
 ## v0.8.0 (2026-11-04)
 
 ### Chore
@@ -85,7 +130,7 @@
 
 <csr-read-only-do-not-edit/>
 
- - 61 commits contributed to the release.
+ - 62 commits contributed to the release.
  - 605 days passed between releases.
  - 60 commits were understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
@@ -97,6 +142,7 @@
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release irox-egui-extras v0.8.0 ([`2770f0f`](https://github.com/spmadden/irox/commit/2770f0ffcea0dbbb5e0fbd8b7e8b7e9502f4253b))
     - Release irox-enums_derive v0.3.0, safety bump 29 crates ([`b5c9e4a`](https://github.com/spmadden/irox/commit/b5c9e4aca7410c9d0c2cb670f49c9dd9dc711bf3))
     - Update to rust 1.98, cleanup lints ([`d852f3f`](https://github.com/spmadden/irox/commit/d852f3f634768b5f6632d9dc3d20f774badda2e2))
     - Update to rust 1.97, cleanup lints ([`50b5d0e`](https://github.com/spmadden/irox/commit/50b5d0e18a05b2e7b1da475efbccecf2c883af71))
