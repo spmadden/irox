@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Copyright 2025 IROX Contributors
+// Copyright 2025-2026 IROX Contributors
 //
 
 #![allow(clippy::redundant_closure_for_method_calls)]
@@ -10,6 +10,8 @@ mod collision;
 mod edge;
 pub mod magnetic;
 mod repulsive;
+#[cfg(test)]
+mod tests;
 
 pub use centering::*;
 pub use collision::*;
@@ -21,8 +23,7 @@ use crate::{Graph, SharedEdgeIdentifier, SharedNode, SharedNodeIdentifier};
 use alloc::rc::Rc;
 use core::cell::RefCell;
 use core::fmt::{Debug, Formatter};
-use irox_geometry::{Point, Vector, Vector2D};
-use irox_tools::identifier::Identifier;
+use irox_geometry::{Point, Vector};
 use irox_tools::map::OrderedHashMap;
 use irox_units::units::angle::Angle;
 
@@ -117,6 +118,14 @@ pub struct SimulationWorkingNode {
     pub current_velocity: Vector<f64>,
     pub fixed_position: Option<Point<f64>>,
 }
+impl SimulationWorkingNode {
+    fn motion(&self) -> (Vector<f64>, Vector<f64>) {
+        match self.fixed_position {
+            Some(position) => (position.to_vector(), Vector::ZERO),
+            None => (self.current_position, self.current_velocity),
+        }
+    }
+}
 impl Debug for SimulationWorkingNode {
     fn fmt(&self, f: &mut Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("SimulationWorkingNode")
@@ -128,14 +137,34 @@ impl Debug for SimulationWorkingNode {
             .finish()
     }
 }
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Eq, PartialEq)]
 pub struct SimulationWorkingEdge {
     pub id: SharedEdgeIdentifier,
     pub left: SharedNodeIdentifier,
     pub right: SharedNodeIdentifier,
     pub directed: bool,
 }
+
+fn edge_direction(delta: Vector<f64>, length: f64) -> Vector<f64> {
+    let direction = delta / length;
+    if length.is_subnormal() {
+        // A subnormal length may have rounded down to a single bit.
+        return direction / direction.vx.hypot(direction.vy);
+    }
+    direction
+}
+
 impl SimulationWorkingEdge {
+    fn endpoints<'a>(
+        &self,
+        sim: &'a Simulation,
+    ) -> Option<(&'a SimulationWorkingNode, &'a SimulationWorkingNode)> {
+        Some((
+            sim.working_nodes.get(&self.left)?,
+            sim.working_nodes.get(&self.right)?,
+        ))
+    }
+
     pub fn get_edge_vector(&self, sim: &Simulation) -> Vector<f64> {
         let mut pt1 = Vector::<f64>::default();
         sim.node(&self.left, |n| {
@@ -227,35 +256,101 @@ impl Simulation {
             on_step(self);
         }
     }
-    pub fn iter_edges<F: FnMut(SimulationWorkingEdge, &mut Simulation)>(&mut self, mut each: F) {
-        let iter = self
-            .graph
-            .borrow()
-            .edges
-            .iter()
-            .map(|(left, right)| (left.clone(), right.clone()))
-            .collect::<Vec<_>>();
-
-        for (id, edge) in iter {
-            let directed = edge.is_directed();
-            let working = self
-                .working_edges
-                .entry(id.clone())
-                .or_insert_with_key(|id| {
-                    let (left, right) = edge.get_sides().unwrap_or_else(|| {
-                        (
-                            Identifier::random_string().into(),
-                            Identifier::random_string().into(),
-                        )
-                    });
-                    SimulationWorkingEdge {
-                        id: id.clone(),
-                        left,
-                        right,
-                        directed,
+    fn edge_snapshot(&mut self) -> Vec<SimulationWorkingEdge> {
+        let graph = self.graph.borrow();
+        let mut edges = Vec::with_capacity(graph.edges.len());
+        for (id, edge) in &graph.edges {
+            edge.get(|edge| {
+                let (left, right) = edge.get_sides();
+                let current = SimulationWorkingEdge {
+                    id: id.clone(),
+                    left: left.clone(),
+                    right: right.clone(),
+                    directed: edge.is_directed(),
+                };
+                // An edge ID can be reused with different endpoints or direction.
+                if let Some(cached) = self.working_edges.get_mut(id) {
+                    if *cached != current {
+                        cached.clone_from(&current);
                     }
-                });
-            each(working.clone(), self);
+                } else {
+                    self.working_edges.insert(id.clone(), current.clone());
+                }
+                edges.push(current);
+            });
+        }
+        edges
+    }
+
+    pub fn iter_edges<F: FnMut(SimulationWorkingEdge, &mut Simulation)>(&mut self, mut each: F) {
+        for edge in self.edge_snapshot() {
+            each(edge, self);
+        }
+    }
+
+    // Each pass sees all previous impulses, including those on adjacent edges.
+    fn apply_edge_forces<F>(&mut self, iterations: usize, impulses: F)
+    where
+        F: Fn(
+            &SimulationWorkingEdge,
+            Vector<f64>,
+            &SimulationWorkingNode,
+            &SimulationWorkingNode,
+        ) -> (Vector<f64>, Vector<f64>),
+    {
+        if iterations == 0 {
+            return;
+        }
+        // Place new nodes in graph order. A replacement can leave the count
+        // unchanged, so retry a missing endpoint once per force application.
+        let mut placed = self.working_nodes.len() < self.graph.borrow().nodes.len();
+        if placed {
+            self.iter_nodes(|_, _, _| {});
+        }
+        let edges = self.edge_snapshot();
+        for _ in 0..iterations {
+            for edge in &edges {
+                if edge.left == edge.right {
+                    continue;
+                }
+                let mut endpoints = edge.endpoints(self);
+                if endpoints.is_none() && !placed {
+                    self.iter_nodes(|_, _, _| {});
+                    placed = true;
+                    endpoints = edge.endpoints(self);
+                }
+                let Some((left, right)) = endpoints else {
+                    continue;
+                };
+                let (left_pos, left_vel) = left.motion();
+                let (right_pos, right_vel) = right.motion();
+                let delta = (right_pos - left_pos) + (right_vel - left_vel);
+                if !delta.vx.is_finite() || !delta.vy.is_finite() {
+                    continue;
+                }
+                let (dl, dr) = impulses(edge, delta, left, right);
+                let left_vel = left_vel + dl;
+                let right_vel = right_vel + dr;
+                // Reject the whole update if either endpoint would overflow.
+                let valid = |position: Vector<f64>, velocity: Vector<f64>| {
+                    let v = velocity * self.params.velocity_decay;
+                    let next = position + v;
+                    next.vx.is_finite() && next.vy.is_finite() && v.vx.hypot(v.vy).is_finite()
+                };
+                let move_left = left.fixed_position.is_none();
+                let move_right = right.fixed_position.is_none();
+                if (move_left && !valid(left_pos, left_vel))
+                    || (move_right && !valid(right_pos, right_vel))
+                {
+                    continue;
+                }
+                if move_left {
+                    self.node_mut(&edge.left, |node| node.current_velocity = left_vel);
+                }
+                if move_right {
+                    self.node_mut(&edge.right, |node| node.current_velocity = right_vel);
+                }
+            }
         }
     }
 
@@ -349,6 +444,7 @@ impl Simulation {
             profiling::scope!("FDP::tick::update-positions");
             let decay = self.params.velocity_decay;
             let mut energy = 0.0f64;
+            let mut count = 0.0;
             self.iter_nodes(|_id, _node, working| {
                 // finalize node position & velocity
                 if let Some(fp) = working.fixed_position {
@@ -359,9 +455,11 @@ impl Simulation {
                     let v = working.current_velocity;
                     working.current_position += v;
                 }
-                energy += working.current_velocity.magnitude();
+                let v = working.current_velocity;
+                // A sum of finite speeds can overflow even when the mean is finite.
+                count += 1.0;
+                energy += (v.vx.hypot(v.vy) - energy) / count;
             });
-            energy /= self.working_nodes.len() as f64;
             self.params.average_energy = energy;
         }
     }
