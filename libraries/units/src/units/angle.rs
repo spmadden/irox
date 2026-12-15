@@ -41,6 +41,19 @@ pub enum AngleUnits {
     Mils,
 }
 
+impl AngleUnits {
+    const fn units_per_turn(self) -> f64 {
+        match self {
+            Self::Radians => REV_2_RAD,
+            Self::Degrees => REV_2_DEG,
+            Self::Minutes => REV_2_DEG * DEG_2_MIN,
+            Self::Seconds => REV_2_DEG * DEG_2_SEC,
+            Self::Revolutions => 1.0,
+            Self::Mils => MIL_2_REV,
+        }
+    }
+}
+
 macro_rules! from_units_angle {
     ($type:ident) => {
         impl crate::units::FromUnits<$type> for AngleUnits {
@@ -175,29 +188,37 @@ impl Angle {
         }
     }
 
+    /// Wraps an angle to one turn, preserving the upper endpoint for positive
+    /// multiples of a turn. Nonfinite inputs return NaN.
     #[must_use]
     pub fn normalize(&self) -> Self {
-        let mut out = *self;
-        while out < Angle::min_value() {
-            out += Angle::new_degrees(360.);
+        let turn = self.units.units_per_turn();
+        let mut value = self.value % turn;
+        if value < 0.0 {
+            value += turn;
+        } else if value == 0.0 {
+            value = if self.value > 0.0 { turn } else { 0.0 };
         }
-        while out > Angle::new_degrees(360.) {
-            out -= Angle::new_degrees(360.);
-        }
-        out
+        Self::new(value, self.units)
     }
 
+    /// Returns the shortest signed rotation from `self` to `other`, in `other`'s units.
+    /// Increasing angles are positive. An exact half-turn is always positive.
     #[must_use]
     pub fn angle_between(&self, other: Angle) -> Self {
-        let min = self.min(&other);
-        let max = self.max(&other);
-        let a = other - self;
-        let b = (min + Angle::new_degrees(360.)) - max;
-        if a.abs() < b.abs() {
-            a
-        } else {
-            b
+        // Reduce before converting or subtracting so large finite inputs cannot overflow.
+        let source_turn = self.units.units_per_turn();
+        let turn = other.units.units_per_turn();
+        let from = (self.value % source_turn) * (turn / source_turn);
+        let to = other.value % turn;
+        let mut delta = (to - from) % turn;
+        if delta > turn / 2.0 {
+            delta -= turn;
+        } else if delta <= -turn / 2.0 {
+            delta += turn;
         }
+        // Angle equality distinguishes negative zero from positive zero.
+        Self::new(if delta == 0.0 { 0.0 } else { delta }, other.units)
     }
 
     #[must_use]
@@ -250,13 +271,57 @@ mod tests {
     use crate::units::angle::Angle;
 
     #[test]
+    fn normalize_preserves_turn_endpoints() {
+        for (input, expected) in [
+            (-720.0, 0.0),
+            (-370.0, 350.0),
+            (-0.0, 0.0),
+            (0.0, 0.0),
+            (360.0, 360.0),
+            (720.0, 360.0),
+            (730.0, 10.0),
+        ] {
+            assert_eq!(
+                Angle::new_degrees(input).normalize(),
+                Angle::new_degrees(expected),
+                "normalizing {input} degrees"
+            );
+        }
+        let pi = core::f64::consts::PI;
+        assert_eq!(Angle::new_radians(-pi).normalize(), Angle::new_radians(pi));
+    }
+
+    #[test]
+    fn normalize_handles_nonfinite_values() {
+        for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let result = Angle::new_radians(value).normalize();
+            assert!(
+                result.value().is_nan(),
+                "normalizing {value} gave {result:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn normalize_handles_large_finite_values() {
+        // At this magnitude adding or subtracting one turn no longer changes the value.
+        for value in [f64::MAX, -f64::MAX] {
+            let result = Angle::new_degrees(value).normalize();
+            assert!(
+                (0.0..=360.0).contains(&result.value()),
+                "normalizing {value} gave {result:?}"
+            );
+        }
+    }
+
+    #[test]
     pub fn test_angle_between() {
         assert_eq!(
             Angle::new_degrees(15.0),
             Angle::new_degrees(0.0).angle_between(Angle::new_degrees(15.0))
         );
         assert_eq!(
-            Angle::new_degrees(15.0),
+            Angle::new_degrees(-15.0),
             Angle::new_degrees(0.0).angle_between(Angle::new_degrees(345.))
         );
         assert_eq!(
@@ -283,5 +348,46 @@ mod tests {
             Angle::new_degrees(-31.0),
             Angle::new_degrees(181.).angle_between(Angle::new_degrees(150.0))
         );
+    }
+
+    #[test]
+    fn angle_between_wraps_in_both_directions() {
+        // Magnetic layout compares a vector heading in radians with a field in degrees.
+        let heading = Angle::new_radians(10.0_f64.to_radians());
+        let field = Angle::new_degrees(350.0);
+        let forward = heading.angle_between(field).as_degrees().value();
+        let reverse = field.angle_between(heading).as_degrees().value();
+        assert!((forward + 20.0).abs() < 1e-12, "10 to 350 gave {forward}");
+        assert!((reverse - 20.0).abs() < 1e-12, "350 to 10 gave {reverse}");
+    }
+
+    #[test]
+    fn angle_between_ignores_whole_turns() {
+        for from in [10.0, -350.0, 730.0] {
+            for to in [-10.0, 350.0, 710.0, -730.0] {
+                assert_eq!(
+                    Angle::new_degrees(from).angle_between(Angle::new_degrees(to)),
+                    Angle::new_degrees(-20.0),
+                    "{from} to {to}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn angle_between_recovers_every_whole_degree_turn() {
+        // Construct the destination from the expected turn. Half-turn ties use +180.
+        for from in 0_i32..360 {
+            for turn in -179..=180 {
+                let to = (from + turn).rem_euclid(360);
+                let start = Angle::new_degrees(f64::from(from));
+                let end = Angle::new_degrees(f64::from(to));
+                assert_eq!(
+                    start.angle_between(end),
+                    Angle::new_degrees(f64::from(turn)),
+                    "{from} to {to}"
+                );
+            }
+        }
     }
 }
