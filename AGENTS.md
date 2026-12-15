@@ -5,6 +5,43 @@ specific instructions in a descendant directory when applicable, and follow the
 user's current instructions over this guidance. Keep this document useful without
 requiring access to a past chat or a private wiki. Update facts when the code changes.
 
+## Maintainer Rules & Guidelines
+
+### The "Don't"s:
+
+- When encountering a lint in production code - do not simply permit the lint with the associated `#[allow]` directive
+  without human approval - understand *why* the lint is in place in the first place, then fix the code to fix the lint.
+  This rule is likely to be relaxed for test & example code if requested.
+- Don't introduce new external thirdparty libraries without human approval.
+- Don't introduce new Licenses without human approval and updating the `cargo deny` config file - `/deny.toml`
+- Don't introduce new dependencies between internal modules without human approval.
+- Don't introduce new feature flags within modules without human approval.
+    - Exception: the `alloc` and `std` flags if required to utilize code gated behind a dependent module's `alloc` or
+      `std` flag.
+- Don't use `unwrap()`, use `expect()` with a good message, and only within examples & test code - *never* within
+  production code.
+- Don't use any code that could panic without human approval, and then document the conditions exhaustively. That
+  includes any function/method with `unchecked` in the name.
+- Don't use structures that could loop forever without halting. If in question, include a reasonable maximum loop count
+  and break with an error.
+- Don't modify code beyond the current scope of work. If in question, stop and ask for approval to include the area in
+  the scope of work.
+- Don't ignore or modify elements within this "Don't"s section without human approval. Feel free to add learned "Don't"s
+  to it. If you have questions or uncertainty, stop and ask for clarification.
+
+### The "Caution"s:
+
+- Be cognizant of subtracting values from any unsigned value, it could underflow and panic. Always use the `saturating`
+  or `wrapping` methods to ensure consistent behavior.
+
+### The "Do"s:
+
+- Follow the "Boy Scout Rule": Leave the code as nice, or nicer than you found it. Don't degrade existing capability
+  unnecessarily without human approval.
+- When gating things behind features - use the feature macros in [`./libraries/tools/src/macros.rs`]
+- If doing ANY work with ANY physical quantity - use the structs in [`./libraries/units`]
+- If doing ANY work with time or durations - use the structs in [`./libraries/time`] over those in `std`
+
 ## Keep this guide useful
 
 - After completing work, consider whether you learned something verified,
@@ -91,17 +128,17 @@ requiring access to a past chat or a private wiki. Update facts when the code ch
 Run commands from the repository root. Treat `build/src/main.rs` as the source
 of truth: command help and `build/README.md` can lag the implementation.
 
-| Command | Purpose and important behavior |
-| --- | --- |
-| `just run qc` | Canonical quick checks: strict Clippy feature matrix, workspace formatting check, then dependency policy checks via cargo-deny. Does not run tests. |
-| `just run lints` | Clippy matrix without the quick-check task's explicit `-Dwarnings`. |
-| `just run fmt` | Formats the workspace; review formatting changes in already modified files. |
-| `just run test` | All-target tests across the feature matrix with the builder's optimized/native CPU `RUSTFLAGS`. |
-| `just run build` | All-target builds across the feature matrix. |
-| `just run check` | Cleans build artifacts, then checks discovered per-package features, including wasm. May install helper tooling. |
-| `just run ci` | Broader checks, tests, strict lints, formatting, license report, docs, upgrade dry-run, and dependency policy checks. Includes cleaning/tool installation through component tasks. |
-| `just run deny` | Installs/checks cargo-deny, attempts advisory refresh, then runs offline policy checks. Can need network access. |
-| `just run doc` | Builds Rust documentation. |
+| Command          | Purpose and important behavior                                                                                                                                                     |
+|------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `just run qc`    | Canonical quick checks: strict Clippy feature matrix, workspace formatting check, then dependency policy checks via cargo-deny. Does not run tests.                                |
+| `just run lints` | Clippy matrix without the quick-check task's explicit `-Dwarnings`.                                                                                                                |
+| `just run fmt`   | Formats the workspace; review formatting changes in already modified files.                                                                                                        |
+| `just run test`  | All-target tests across the feature matrix with the builder's optimized/native CPU `RUSTFLAGS`.                                                                                    |
+| `just run build` | All-target builds across the feature matrix.                                                                                                                                       |
+| `just run check` | Cleans build artifacts, then checks discovered per-package features, including wasm. May install helper tooling.                                                                   |
+| `just run ci`    | Broader checks, tests, strict lints, formatting, license report, docs, upgrade dry-run, and dependency policy checks. Includes cleaning/tool installation through component tasks. |
+| `just run deny`  | Installs/checks cargo-deny, attempts advisory refresh, then runs offline policy checks. Can need network access.                                                                   |
+| `just run doc`   | Builds Rust documentation.                                                                                                                                                         |
 
 The lint matrix selects binaries, libraries, and examples separately, each with
 `--no-default-features`, `-Falloc`, `-Fstd`, `-Falloc,std`, `-Fdefault`, and
@@ -199,4 +236,5 @@ revision `79f4ca83ce7fa80dda2ad5740510bf32661c3b9e`:
 - [System Requirements](https://spm.wiki/laws/spms-take-on-requirements)
 - [Engineering Tool Guidelines](https://spm.wiki/laws/eng-tool-reqs)
 - [Review Guidelines](https://spm.wiki/laws/reviews)
-- [Laws & Guidelines index](https://spm.wiki/laws), particularly the software/systems engineering, spacecraft design, and infosec collections.
+- [Laws & Guidelines index](https://spm.wiki/laws), particularly the software/systems engineering, spacecraft design,
+  and infosec collections.
