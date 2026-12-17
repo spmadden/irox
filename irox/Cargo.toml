@@ -149,7 +149,7 @@ irox-eieio-api = { version = "^0.1.0", optional = true, path = "../eieio/api" }
 
 irox-influxdb_v1 = { version = "^0.7.0", optional = true, path = "../interfaces/influxdb_v1" }
 irox-postgres = { version = "^0.1.0", optional = true, path = "../interfaces/postgres/postgres" }
-irox-pgderive = { version = "^0.1.0", optional = true, path = "../interfaces/postgres/pgderive" }
+irox-pgderive = { version = "^0.1.1", optional = true, path = "../interfaces/postgres/pgderive" }
 irox-winlocation-api = { version = "^0.6.0", optional = true, path = "../interfaces/win-location-api" }
 
 irox-bits = { version = "^0.6.0", optional = true, path = "../libraries/bits" }

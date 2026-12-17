@@ -2489,7 +2489,7 @@ dependencies = [
 
 [[package]]
 name = "irox-pgderive"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "irox-derive-helpers 0.1.3",
  "irox-tools",
