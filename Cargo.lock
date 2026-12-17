@@ -2001,6 +2001,7 @@ dependencies = [
  "irox-derive-helpers 0.1.2",
  "irox-dot",
  "irox-egui-extras",
+ "irox-eieio-api",
  "irox-enums 0.3.0",
  "irox-enums_derive 0.3.0",
  "irox-fixedmath",
@@ -2510,6 +2511,7 @@ version = "0.1.0"
 dependencies = [
  "getrandom 0.4.4",
  "irox-bits",
+ "irox-eieio-api",
  "irox-pgderive",
  "irox-types",
  "native-tls",

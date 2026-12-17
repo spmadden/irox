@@ -6,6 +6,7 @@ use crate::error::Error;
 use native_tls::{Certificate, Identity, TlsConnector, TlsConnectorBuilder};
 use postgres_native_tls::MakeTlsConnector;
 pub use postgres_native_tls::TlsStream;
+pub use tokio_postgres;
 pub use tokio_postgres::config;
 use tokio_postgres::Config;
 pub use tokio_postgres::Connection;
@@ -119,6 +120,7 @@ impl DbConnBuilder {
 pub struct DbConn {
     pub client: tokio_postgres::Client,
 }
+impl irox_eieio_api::db::Connection for DbConn {}
 impl DbConn {
     ///
     /// Quick connection test to ensure the connection is still alive.

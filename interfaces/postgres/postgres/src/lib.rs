@@ -17,14 +17,12 @@ pub mod connection {
         pub client: tokio_postgres::Client,
     }
 }
-
-pub trait PostgresList {
-    type Item;
-
-    fn list(
-        conn: &mut DbConn,
-    ) -> impl std::future::Future<Output = Result<Vec<Self::Item>, error::Error>>;
-}
+pub use irox_eieio_api::db::ListAsync as PostgresList;
+// pub trait PostgresList : irox_eieio_api::db::ListAsync<Connection=DbConn>{
+//     fn list(
+//         conn: &mut DbConn,
+//     ) -> impl std::future::Future<Output = Result<Vec<Self::Item>, error::Error>>;
+// }
 
 pub trait PostgresGetByPrimaryKey {
     type PkType;

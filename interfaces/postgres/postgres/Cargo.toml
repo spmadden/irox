@@ -19,6 +19,7 @@ tokio = {workspace = true, features = []}
 tokio-postgres = {workspace = true, features = []}
 serde_json = {workspace = true}
 irox-pgderive = {workspace = true}
+irox-eieio-api = {workspace = true }
 
 [dev-dependencies]
 tokio = {workspace = true, features = ["macros"]}
