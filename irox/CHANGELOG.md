@@ -1,6 +1,41 @@
 
 
 
+## v0.12.0 (2026-12-17)
+
+### Chore
+
+ - <csr-id-e66127bc7c2f6737b4386055bda4f73cfc7b23ba/> bump irox to 0.12
+
+### New Features
+
+ - <csr-id-696b682363a1de798dc70015aceba6ad0adf82d9/> export eieio-api module
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 7 commits contributed to the release.
+ - 3 days passed between releases.
+ - 2 commits were understood as [conventional](https://www.conventionalcommits.org).
+ - 0 issues like '(#ID)' were seen in commit messages
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **Uncategorized**
+    - Release irox-postgres v0.1.1 ([`b751cec`](https://github.com/spmadden/irox/commit/b751cecaead430a3c089c6a00480bca31ec7b6a3))
+    - Release irox-pgderive v0.1.1 ([`8c999cb`](https://github.com/spmadden/irox/commit/8c999cb70ad1df8d03fe043a38153a7d165a630c))
+    - Release irox-graphing v0.1.2 ([`4c08317`](https://github.com/spmadden/irox/commit/4c08317650a2a23e07e73676634f740fc1f95c7a))
+    - Bump irox to 0.12 ([`e66127b`](https://github.com/spmadden/irox/commit/e66127bc7c2f6737b4386055bda4f73cfc7b23ba))
+    - Release irox-units v0.6.1 ([`37ed3e6`](https://github.com/spmadden/irox/commit/37ed3e6091b11a49888cfd0bd6f23f5506d57077))
+    - Release irox-derive-helpers v0.1.3 ([`1ef0584`](https://github.com/spmadden/irox/commit/1ef05841be4a841a4dbec915cad5faf1fb189375))
+    - Export eieio-api module ([`696b682`](https://github.com/spmadden/irox/commit/696b682363a1de798dc70015aceba6ad0adf82d9))
+</details>
+
 ## v0.11.0 (2026-12-14)
 
 ### Chore
@@ -16,7 +51,7 @@
 
 <csr-read-only-do-not-edit/>
 
- - 9 commits contributed to the release.
+ - 10 commits contributed to the release.
  - 40 days passed between releases.
  - 3 commits were understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
@@ -28,6 +63,7 @@
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release irox v0.11.0 ([`9eb38b0`](https://github.com/spmadden/irox/commit/9eb38b05c8e978249e1ed5e6563099f3a19c304c))
     - Release irox-graphing v0.1.1 ([`49ce852`](https://github.com/spmadden/irox/commit/49ce852eeb05ebf80d9a97670a3aee094a1ff033))
     - Release irox-dot v0.2.1 ([`7fc1667`](https://github.com/spmadden/irox/commit/7fc166719b67a4c6517aae043806a5c333fe04c1))
     - Release irox-cryptids v0.2.1 ([`7160905`](https://github.com/spmadden/irox/commit/7160905346f64c602be6dfbcfc7b570d4555d706))
