@@ -60,15 +60,15 @@ impl DbConnBuilder {
         let ad = std::env::var("HOME")?;
         let mycert = std::path::PathBuf::new()
             .join(&ad)
-            .join("postgresql")
+            .join(".postgresql")
             .join("postgresql.crt");
         let mykey = std::path::PathBuf::new()
             .join(&ad)
-            .join("postgresql")
+            .join(".postgresql")
             .join("postgresql.key");
         let root = std::path::PathBuf::new()
             .join(ad)
-            .join("postgresql")
+            .join(".postgresql")
             .join("root.crt");
         let mycert = std::fs::read(&mycert)?;
         let mykey = std::fs::read(&mykey)?;
