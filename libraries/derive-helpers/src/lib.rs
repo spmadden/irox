@@ -71,6 +71,13 @@ pub trait DeriveMethods: Extend<TokenStream> + Extend<TokenTree> {
             Self::create_ident(name),
         ])
     }
+    fn create_mut_ref_path(path: &[&str]) -> TokenStream {
+        TokenStream::from_iter([
+            Self::create_punct('&'),
+            Self::create_ident("mut"),
+            Self::create_path(path),
+        ])
+    }
     /// Creates a `mut [name]` token stream;
     fn create_mut_ident(name: &str) -> TokenStream {
         TokenStream::from_iter([Self::create_ident("mut"), Self::create_ident(name)])
