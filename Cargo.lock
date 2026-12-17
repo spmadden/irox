@@ -1998,7 +1998,7 @@ dependencies = [
  "irox-compression",
  "irox-cryptids",
  "irox-csv",
- "irox-derive-helpers 0.1.2",
+ "irox-derive-helpers 0.1.3",
  "irox-dot",
  "irox-egui-extras",
  "irox-eieio-api",
@@ -2147,15 +2147,15 @@ dependencies = [
 [[package]]
 name = "irox-derive-helpers"
 version = "0.1.2"
-dependencies = [
- "syn 2.0.119",
-]
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9d7288125ff5484905162256928b5c1960713a2d1306af3cc0227a10d97f9f31"
 
 [[package]]
 name = "irox-derive-helpers"
-version = "0.1.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9d7288125ff5484905162256928b5c1960713a2d1306af3cc0227a10d97f9f31"
+version = "0.1.3"
+dependencies = [
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "irox-dot"
@@ -2255,7 +2255,7 @@ version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "93d3a1606a0f906b8152141fb3aba0c5f0b6597bdacc0f9c3b923db212324c42"
 dependencies = [
- "irox-derive-helpers 0.1.2 (registry+https://github.com/rust-lang/crates.io-index)",
+ "irox-derive-helpers 0.1.2",
  "syn 2.0.119",
 ]
 
@@ -2263,7 +2263,7 @@ dependencies = [
 name = "irox-enums_derive"
 version = "0.3.0"
 dependencies = [
- "irox-derive-helpers 0.1.2",
+ "irox-derive-helpers 0.1.3",
  "syn 2.0.119",
 ]
 
@@ -2273,7 +2273,7 @@ version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "95fd64abcbfbf9b318ef08995d051890d4907db0b51de56f300f0d1187152766"
 dependencies = [
- "irox-derive-helpers 0.1.2 (registry+https://github.com/rust-lang/crates.io-index)",
+ "irox-derive-helpers 0.1.2",
  "syn 2.0.119",
 ]
 
@@ -2501,7 +2501,7 @@ dependencies = [
 name = "irox-pgderive"
 version = "0.1.0"
 dependencies = [
- "irox-derive-helpers 0.1.2",
+ "irox-derive-helpers 0.1.3",
  "irox-tools",
 ]
 
@@ -2543,7 +2543,7 @@ dependencies = [
 name = "irox-protobuf-derive"
 version = "0.1.0"
 dependencies = [
- "irox-derive-helpers 0.1.2",
+ "irox-derive-helpers 0.1.3",
  "irox-protobuf",
  "irox-tools",
  "syn 2.0.119",
@@ -2623,7 +2623,7 @@ dependencies = [
 name = "irox-structs_derive"
 version = "0.6.0"
 dependencies = [
- "irox-derive-helpers 0.1.2",
+ "irox-derive-helpers 0.1.3",
  "irox-tools",
  "irox-types",
  "quote",

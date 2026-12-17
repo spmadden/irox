@@ -1,5 +1,30 @@
 
 
+## v0.1.3 (2026-12-17)
+
+### New Features
+
+ - <csr-id-17ed76f7fa006a314f67c7b8fbee81bd2bcbcb20/> add mut-ref-path
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 1 commit contributed to the release.
+ - 43 days passed between releases.
+ - 1 commit was understood as [conventional](https://www.conventionalcommits.org).
+ - 0 issues like '(#ID)' were seen in commit messages
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **Uncategorized**
+    - Add mut-ref-path ([`17ed76f`](https://github.com/spmadden/irox/commit/17ed76f7fa006a314f67c7b8fbee81bd2bcbcb20))
+</details>
+
 ## v0.1.2 (2026-11-04)
 
 ### New Features
@@ -10,7 +35,7 @@
 
 <csr-read-only-do-not-edit/>
 
- - 1 commit contributed to the release over the course of 241 calendar days.
+ - 2 commits contributed to the release over the course of 241 calendar days.
  - 276 days passed between releases.
  - 1 commit was understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
@@ -22,6 +47,7 @@
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release irox-derive-helpers v0.1.2 ([`7d09d97`](https://github.com/spmadden/irox/commit/7d09d97c776f93856f15775bb2fd0bcfbad6c3a3))
     - Remove dep on irox-tools ([`92ee04a`](https://github.com/spmadden/irox/commit/92ee04ad3a030ec31d2662a6fbafdd0244ec1d09))
 </details>
 
