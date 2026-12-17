@@ -19,6 +19,7 @@ pub use gnss_fix::{GNSSFix, GNSSFixBuilder};
 pub use io::*;
 
 pub mod codec;
+pub mod db;
 pub mod error;
 pub mod gnss_fix;
 pub mod io;
