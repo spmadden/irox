@@ -1,5 +1,30 @@
 
 
+## v0.1.2 (2026-12-17)
+
+### Bug Fixes
+
+ - <csr-id-76583d31c2a1ca07bc447d1bfeb3f4c9a88bd6e4/> Fix several mathematical issues around edges.
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 1 commit contributed to the release over the course of 2 calendar days.
+ - 3 days passed between releases.
+ - 1 commit was understood as [conventional](https://www.conventionalcommits.org).
+ - 0 issues like '(#ID)' were seen in commit messages
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **Uncategorized**
+    - Fix several mathematical issues around edges. ([`76583d3`](https://github.com/spmadden/irox/commit/76583d31c2a1ca07bc447d1bfeb3f4c9a88bd6e4))
+</details>
+
 ## v0.1.1 (2026-12-14)
 
 ### New Features
@@ -10,7 +35,7 @@
 
 <csr-read-only-do-not-edit/>
 
- - 1 commit contributed to the release over the course of 32 calendar days.
+ - 2 commits contributed to the release over the course of 32 calendar days.
  - 40 days passed between releases.
  - 1 commit was understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
@@ -22,6 +47,7 @@
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release irox-graphing v0.1.1 ([`49ce852`](https://github.com/spmadden/irox/commit/49ce852eeb05ebf80d9a97670a3aee094a1ff033))
     - Upgrade egui to 0.37 ([`554c856`](https://github.com/spmadden/irox/commit/554c856cc0bb77a65e58d1be6f625abc025d7752))
 </details>
 
