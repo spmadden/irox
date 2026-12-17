@@ -1,6 +1,31 @@
 
 
 
+## v0.6.1 (2026-12-17)
+
+### Bug Fixes
+
+ - <csr-id-5144f659624be9de17ecfaadd2762f80fa15ee0f/> Fix a rollover 0 bug in Angle.
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 1 commit contributed to the release over the course of 2 calendar days.
+ - 43 days passed between releases.
+ - 1 commit was understood as [conventional](https://www.conventionalcommits.org).
+ - 0 issues like '(#ID)' were seen in commit messages
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **Uncategorized**
+    - Fix a rollover 0 bug in Angle. ([`5144f65`](https://github.com/spmadden/irox/commit/5144f659624be9de17ecfaadd2762f80fa15ee0f))
+</details>
+
 ## v0.6.0 (2026-11-04)
 
 ### Chore
@@ -24,7 +49,7 @@
 
 <csr-read-only-do-not-edit/>
 
- - 9 commits contributed to the release.
+ - 10 commits contributed to the release.
  - 276 days passed between releases.
  - 8 commits were understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
@@ -36,6 +61,7 @@
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release irox-units v0.6.0 ([`41af237`](https://github.com/spmadden/irox/commit/41af2373bd91bc85b26a8ad83eaf7a28aba284d2))
     - Release irox-enums_derive v0.3.0, safety bump 29 crates ([`b5c9e4a`](https://github.com/spmadden/irox/commit/b5c9e4aca7410c9d0c2cb670f49c9dd9dc711bf3))
     - Update to rust 1.95, cleanup lints ([`5b73b99`](https://github.com/spmadden/irox/commit/5b73b99248e7ba1baa5e6d7a0d913401542c96b0))
     - Fix formatting ([`f073ee1`](https://github.com/spmadden/irox/commit/f073ee1f4fd1f9f927df876c74e0221cf7a0d052))
