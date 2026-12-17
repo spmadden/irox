@@ -22,6 +22,8 @@ pub extern crate irox_derive_helpers;
 pub extern crate irox_dot;
 #[cfg(feature = "egui-extras")]
 pub extern crate irox_egui_extras;
+#[cfg(feature = "eieio-api")]
+pub extern crate irox_eieio_api;
 #[cfg(feature = "enums")]
 pub extern crate irox_enums;
 #[cfg(feature = "fixedmath")]
@@ -198,3 +200,6 @@ pub use irox_postgres as postgres;
 
 #[cfg(feature = "pgderive")]
 pub use irox_pgderive as pgderive;
+
+#[cfg(feature = "eieio-api")]
+pub use irox_eieio_api as eieio_api;
