@@ -20,6 +20,16 @@ pub fn list(ts: &mut TokenStream, query: &str, enum_name: &str, all_fields: &[Fi
         ts.add_punc('=');
         ts.add_ident(enum_name);
         ts.add_punc(';');
+        ts.add_ident("type");
+        ts.add_ident("Error");
+        ts.add_punc('=');
+        ts.add_path(&["irox_postgres", "error", "Error"]);
+        ts.add_punc(';');
+        ts.add_ident("type");
+        ts.add_ident("Connection");
+        ts.add_punc('=');
+        ts.add_path(&["irox_postgres", "connection", "DbConn"]);
+        ts.add_punc(';');
         // ts.add_ident("pub");
         ts.add_ident("async");
         ts.add_ident("fn");
@@ -28,7 +38,11 @@ pub fn list(ts: &mut TokenStream, query: &str, enum_name: &str, all_fields: &[Fi
             let mut ts = TokenStream::new();
             ts.add_ident("conn");
             ts.add_punc(':');
-            ts.extend(TokenStream::create_mut_ref_ident("DbConn"));
+            ts.extend(TokenStream::create_mut_ref_path(&[
+                "irox_postgres",
+                "connection",
+                "DbConn",
+            ]));
             ts
         });
         ts.return_result(
@@ -38,7 +52,7 @@ pub fn list(ts: &mut TokenStream, query: &str, enum_name: &str, all_fields: &[Fi
                 ts.wrap_generics(TokenStream::create_path(&["Self", "Item"]));
                 ts
             },
-            TokenStream::create_path(&["crate", "error", "Error"]),
+            TokenStream::create_path(&["irox_postgres", "error", "Error"]),
         );
         ts.wrap_braces({
             let mut ts = TokenStream::new();
@@ -76,7 +90,7 @@ pub fn list(ts: &mut TokenStream, query: &str, enum_name: &str, all_fields: &[Fi
                 ts.extend(TokenStream::create_callchain(&["out", "push"]));
                 ts.add_parens({
                     let mut ts = TokenStream::new();
-                    ts.add_ident(enum_name);
+                    ts.add_path(&["Self", "Item"]);
                     ts.wrap_braces({
                         let mut ts = TokenStream::new();
                         for field in all_fields {

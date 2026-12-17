@@ -45,12 +45,16 @@ pub fn run_update(input: TokenStream) -> TokenStream {
             ts.extend(TokenStream::create_ident("conn"));
             ts.add_punc(':');
             ts.add_punc('&');
-            ts.extend(TokenStream::create_path(&["crate", "connection", "DbConn"]));
+            ts.extend(TokenStream::create_path(&[
+                "irox_postgres",
+                "connection",
+                "DbConn",
+            ]));
             ts
         });
         ts.return_result(TokenStream::create_empty_type(), {
             let mut ts = TokenStream::new();
-            ts.add_path(&["crate", "error", "Error"]);
+            ts.add_path(&["irox_postgres", "error", "Error"]);
             ts
         });
         // ts.extend(TokenStream::create_empty_type());

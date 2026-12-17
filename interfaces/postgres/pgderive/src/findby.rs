@@ -46,7 +46,11 @@ pub fn run_findby(input: TokenStream) -> TokenStream {
             ts.extend(TokenStream::create_ident("conn"));
             ts.add_punc(':');
             ts.add_punc('&');
-            ts.extend(TokenStream::create_path(&["crate", "connection", "DbConn"]));
+            ts.extend(TokenStream::create_path(&[
+                "irox_postgres",
+                "connection",
+                "DbConn",
+            ]));
 
             for field in &uniques {
                 ts.add_comma();
@@ -68,7 +72,7 @@ pub fn run_findby(input: TokenStream) -> TokenStream {
             },
             {
                 let mut ts = TokenStream::new();
-                ts.add_path(&["crate", "error", "Error"]);
+                ts.add_path(&["irox_postgres", "error", "Error"]);
                 ts
             },
         );

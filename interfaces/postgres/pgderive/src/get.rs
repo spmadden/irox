@@ -43,7 +43,11 @@ pub fn get_by_pubkey(
             let mut ts = TokenStream::new();
             ts.add_ident("conn");
             ts.add_punc(':');
-            ts.extend(TokenStream::create_mut_ref_ident("DbConn"));
+            ts.extend(TokenStream::create_mut_ref_path(&[
+                "irox_postgres",
+                "connection",
+                "DbConn",
+            ]));
             ts.add_punc(',');
             ts.add_ident("id");
             ts.add_punc(':');
@@ -57,7 +61,7 @@ pub fn get_by_pubkey(
                 ts.wrap_generics(TokenStream::create_path(&["Self", "Item"]));
                 ts
             },
-            TokenStream::create_path(&["crate", "error", "Error"]),
+            TokenStream::create_path(&["irox_postgres", "error", "Error"]),
         );
         ts.wrap_braces({
             let mut ts = TokenStream::new();
@@ -110,7 +114,7 @@ pub fn get_by_pubkey(
                     ts.add_ident("Some");
                     ts.add_parens({
                         let mut ts = TokenStream::new();
-                        ts.add_ident("Self");
+                        ts.add_path(&["Self", "Item"]);
                         ts.wrap_braces({
                             let mut ts = TokenStream::new();
                             for field in &pfr.all_fields {
