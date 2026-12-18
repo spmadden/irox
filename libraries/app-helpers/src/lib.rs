@@ -11,10 +11,14 @@
 #![warn(clippy::std_instead_of_alloc)]
 #![warn(clippy::std_instead_of_core)]
 
+#[cfg(all(feature = "desktop-updater", not(target_arch = "wasm32")))]
+extern crate alloc;
+
 mod args;
 mod manifest;
 mod pgp;
-mod updater;
+#[cfg(all(feature = "desktop-updater", not(target_arch = "wasm32")))]
+pub mod updater;
 
 pub mod cli;
 pub mod commit_messages;

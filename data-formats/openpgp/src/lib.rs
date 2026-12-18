@@ -17,5 +17,6 @@ pub mod armor;
 pub mod keybox;
 pub mod keygrip;
 pub mod packets;
+pub mod release;
 pub mod types;
 pub mod validator;
