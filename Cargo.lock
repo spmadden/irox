@@ -2607,6 +2607,7 @@ version = "0.6.0"
 dependencies = [
  "irox-bits",
  "irox-structs_derive",
+ "irox-tools",
 ]
 
 [[package]]
@@ -2668,6 +2669,16 @@ dependencies = [
  "serde_json",
  "wasm-bindgen-test",
  "web-sys",
+]
+
+[[package]]
+name = "irox-tpm"
+version = "0.1.0"
+dependencies = [
+ "irox-bits",
+ "irox-enums 0.3.0",
+ "irox-structs",
+ "irox-tools",
 ]
 
 [[package]]
