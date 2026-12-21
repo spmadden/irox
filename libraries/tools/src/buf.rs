@@ -22,6 +22,8 @@ pub use array::*;
 use crate::cfg_feature_alloc;
 cfg_feature_alloc! {
     extern crate alloc;
+    mod wrapper;
+    pub use wrapper::*;
 
     pub use unlimited::*;
     mod unlimited;

@@ -51,3 +51,4 @@ mod util;
 #[macro_use]
 pub mod macros;
 pub mod math;
+pub mod wrapper;
