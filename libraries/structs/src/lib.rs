@@ -173,4 +173,23 @@ cfg_feature_alloc! {
         }
 
     }
+
+    macro_rules! impl_sized_vec {
+        ($typ:ident, $wrmthd:ident, $rdmthd:ident) => {
+            impl Struct for irox_tools::vec::$typ {
+                type ImplType = Self;
+
+                fn write_to<T: MutBits>(&self, out: &mut T) -> Result<(), Error> {
+                    out.$wrmthd(self.as_slice())?;
+                    Ok(())
+                }
+
+                fn parse_from<T: Bits>(input: &mut T) -> Result<Self::ImplType, Error> {
+                    Ok(input.$rdmthd()?.into())
+                }
+            }
+        };
+    }
+    impl_sized_vec!(VecSizedU8, write_u8_blob, read_u8_blob);
+    impl_sized_vec!(VecSizedU16, write_be_u16_blob, read_be_u16_blob);
 }

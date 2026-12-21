@@ -20,10 +20,12 @@ workspace = true
 [dependencies]
 irox-bits.workspace = true
 irox-structs_derive.workspace = true
+irox-tools = {workspace = true, optional = true}
 
 [features]
 default = []
-alloc = ["irox-bits/alloc"]
+alloc = ["irox-bits/alloc", "irox-tools/alloc"]
+std = ["alloc"]
 
 [dev-dependencies]
 irox-bits = {workspace = true, features = ["alloc"]}
