@@ -22,6 +22,13 @@ impl Default for StrWrapper<'_> {
         StrWrapper::Owned(Default::default())
     }
 }
+impl core::ops::Deref for StrWrapper<'_> {
+    type Target = str;
+
+    fn deref(&self) -> &Self::Target {
+        self.as_str()
+    }
+}
 impl AsRef<str> for StrWrapper<'_> {
     fn as_ref(&self) -> &str {
         self.as_str()
