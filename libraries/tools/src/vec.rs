@@ -141,3 +141,31 @@ impl<T: Default + Sized + Copy> ZeroedBuffer for Box<[T]> {
         vec.into_boxed_slice()
     }
 }
+
+macro_rules! impl_sized_vec {
+    ($name:ident) => {
+        #[derive(Debug, Clone, Eq, PartialEq)]
+        pub struct $name(Vec<u8>);
+            impl core::ops::Deref for $name {
+                type Target = Vec<u8>;
+            
+                fn deref(&self) -> &Self::Target {
+                    &self.0
+                }
+            }
+            impl core::ops::DerefMut for $name {
+                fn deref_mut(&mut self) -> &mut Self::Target {
+                    &mut self.0
+                }
+            }
+            impl From<Vec<u8>> for $name {
+                fn from(value: Vec<u8>) -> $name {
+                    $name(value)
+                }
+            }
+    };
+}
+impl_sized_vec!(VecSizedU8);
+impl_sized_vec!(VecSizedU16);
+impl_sized_vec!(VecSizedU32);
+impl_sized_vec!(VecSizedU64);
