@@ -22,6 +22,6 @@ syn = ["dep:syn"]
 [dependencies]
 irox-enums.workspace = true
 irox-enums_derive.workspace = true
-irox-tools.workspace = true
+irox-tools = {workspace = true, features = ["alloc"] }
 irox-bits = {workspace = true}
 syn = {workspace = true, optional = true}

@@ -45,7 +45,7 @@ impl Editor<'_> for BooleanEditor {
                 let mut checked = field.value.unwrap_or(field.descriptor.default_value);
                 let mut response = hover_help(
                     ui.add(
-                        Checkbox::new(&mut checked, &field.descriptor.display_name)
+                        Checkbox::new(&mut checked, &*field.descriptor.display_name)
                             .indeterminate(field.value.is_none()),
                     ),
                     field.descriptor.help_description.as_deref(),
@@ -86,7 +86,7 @@ fn hover_help(response: Response, description: Option<&str>) -> Response {
 
 fn field_label<T: Clone + Default>(ui: &mut Ui, descriptor: &FieldDescriptor<T>) -> Response {
     hover_help(
-        ui.label(&descriptor.display_name),
+        ui.label(&*descriptor.display_name),
         descriptor.help_description.as_deref(),
     )
 }

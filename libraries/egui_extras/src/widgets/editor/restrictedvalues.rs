@@ -146,7 +146,7 @@ where
     }
     let result = ComboBox::new(
         (editor_id, &field.descriptor.name),
-        &field.descriptor.display_name,
+        &*field.descriptor.display_name,
     )
     .selected_text(text)
     .show_ui(ui, |ui| {

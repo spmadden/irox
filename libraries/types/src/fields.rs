@@ -2,20 +2,21 @@
 // Copyright 2026 IROX Contributors
 //
 
-use alloc::string::{String, ToString};
+use alloc::borrow::Cow;
+use irox_tools::StrWrapper;
 
-pub struct Field<T: Clone + Default> {
-    pub descriptor: FieldDescriptor<T>,
+pub struct Field<T: Clone + Default + 'static> {
+    pub descriptor: Cow<'static, FieldDescriptor<T>>,
     pub value: Option<T>,
 }
 impl<T: Clone + Default> Field<T> {
-    pub fn new<S: AsRef<str>>(descriptor: FieldDescriptor<T>) -> Self {
+    pub fn new(descriptor: Cow<'static, FieldDescriptor<T>>) -> Self {
         Self {
             descriptor,
             value: None,
         }
     }
-    pub fn new_with<S: AsRef<str>>(descriptor: FieldDescriptor<T>, value: T) -> Self {
+    pub fn new_with(descriptor: Cow<'static, FieldDescriptor<T>>, value: T) -> Self {
         Self {
             descriptor,
             value: Some(value),
@@ -60,9 +61,9 @@ pub enum FieldType {
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct FieldDescriptor<T: Clone + Default> {
-    pub name: String,
-    pub display_name: String,
-    pub help_description: Option<String>,
+    pub name: StrWrapper<'static>,
+    pub display_name: StrWrapper<'static>,
+    pub help_description: Option<StrWrapper<'static>>,
     pub nullable: bool,
     pub enforce_not_null: bool,
     pub default_value: T,
@@ -76,18 +77,18 @@ impl<T: Clone + Default> FieldDescriptor<T> {
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct FieldDescriptorBuilder<T: Clone + Default> {
-    pub name: String,
-    pub display_name: Option<String>,
-    pub help_description: Option<String>,
+    pub name: StrWrapper<'static>,
+    pub display_name: Option<StrWrapper<'static>>,
+    pub help_description: Option<StrWrapper<'static>>,
     pub nullable: bool,
     pub enforce_not_null: bool,
     pub default_value: T,
 }
 
 impl<T: Clone + Default> FieldDescriptorBuilder<T> {
-    pub fn new<S: AsRef<str>>(name: &S) -> Self {
+    pub fn new(name: StrWrapper<'static>) -> Self {
         Self {
-            name: name.as_ref().to_string(),
+            name,
             display_name: None,
             help_description: None,
             nullable: true,
@@ -96,13 +97,13 @@ impl<T: Clone + Default> FieldDescriptorBuilder<T> {
         }
     }
     #[must_use]
-    pub fn with_display_name<S: AsRef<str>>(mut self, display_name: &S) -> Self {
-        self.display_name = Some(display_name.as_ref().to_string());
+    pub fn with_display_name(mut self, display_name: StrWrapper<'static>) -> Self {
+        self.display_name = Some(display_name);
         self
     }
     #[must_use]
-    pub fn with_help_description<S: AsRef<str>>(mut self, help_description: &S) -> Self {
-        self.help_description = Some(help_description.as_ref().to_string());
+    pub fn with_help_description(mut self, help_description: StrWrapper<'static>) -> Self {
+        self.help_description = Some(help_description);
         self
     }
     #[must_use]

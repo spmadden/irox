@@ -11,6 +11,7 @@ use irox_egui_extras::widgets::{
     UniqueValuesEditor, ValueRelationEditor,
 };
 use irox_log::log::{error, Level};
+use std::borrow::Cow;
 
 pub fn main() {
     irox_log::init_console_level(Level::Info);
@@ -51,11 +52,13 @@ impl TestApp {
             read_only: false,
             inspected: field("Inspected", "Whether the site has been inspected", None),
             active: Field {
-                descriptor: FieldDescriptorBuilder::new(&"Active")
-                    .with_help_description(&"Whether the site is currently in use")
-                    .with_nullable(false)
-                    .with_enforce_not_null(true)
-                    .build(),
+                descriptor: Cow::Owned(
+                    FieldDescriptorBuilder::new("Active".into())
+                        .with_help_description("Whether the site is currently in use".into())
+                        .with_nullable(false)
+                        .with_enforce_not_null(true)
+                        .build(),
+                ),
                 value: None,
             },
             tags: field(
@@ -111,11 +114,17 @@ impl TestApp {
     }
 }
 
-fn field<T: Clone + Default>(label: &str, help_description: &str, value: Option<T>) -> Field<T> {
+fn field<T: Clone + Default>(
+    label: &'static str,
+    help_description: &'static str,
+    value: Option<T>,
+) -> Field<T> {
     Field {
-        descriptor: FieldDescriptorBuilder::new(&label)
-            .with_help_description(&help_description)
-            .build(),
+        descriptor: Cow::Owned(
+            FieldDescriptorBuilder::new(label.into())
+                .with_help_description(help_description.into())
+                .build(),
+        ),
         value,
     }
 }

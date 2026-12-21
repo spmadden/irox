@@ -7,10 +7,11 @@ use super::{
     StringListEditor, UniqueValuesEditor, ValueRelationEditor,
 };
 use egui::{pos2, vec2, CentralPanel, Context, Event, FullOutput, Key, Modifiers, Pos2, Rect, Ui};
+use std::borrow::Cow;
 
 fn field<T: Clone + Default>(value: Option<T>) -> Field<T> {
     Field {
-        descriptor: FieldDescriptorBuilder::new(&"Field").build(),
+        descriptor: Cow::Owned(FieldDescriptorBuilder::new("Field".into()).build()),
         value,
     }
 }
@@ -45,7 +46,7 @@ fn editor_frame<T, E>(
     field: &mut Field<T>,
 ) -> (EditorResponse, FullOutput)
 where
-    T: Clone + Default,
+    T: Clone + Default + 'static,
     E: for<'a> Editor<'a, Value = T>,
 {
     frame(ctx, events, |ui| editor.show(field, ui))
@@ -108,7 +109,7 @@ fn key(key: Key) -> Event {
 fn boolean_toggles_from_default_and_can_clear_to_null() {
     let ctx = Context::default();
     let mut field = field(None);
-    field.descriptor.default_value = true;
+    field.descriptor.to_mut().default_value = true;
     let (result, _) = editor_frame(&ctx, vec![], &BooleanEditor, &mut field);
     assert!(result.valid);
     assert!(!result.response.changed());
@@ -130,8 +131,8 @@ fn boolean_toggles_from_default_and_can_clear_to_null() {
     assert!(result.response.changed());
     assert_eq!(field.value, None);
 
-    field.descriptor.nullable = false;
-    field.descriptor.enforce_not_null = true;
+    field.descriptor.to_mut().nullable = false;
+    field.descriptor.to_mut().enforce_not_null = true;
     let (result, output) = editor_frame(&ctx, vec![], &BooleanEditor, &mut field);
     assert!(!result.valid);
     assert!(!result.response.changed());
@@ -373,12 +374,12 @@ fn tooltip_context() -> Context {
 fn editors_show_descriptor_help_on_hover() {
     fn assert_field_help<T, E>(editor: &E, value: T, hover_target: &str)
     where
-        T: Clone + Default,
+        T: Clone + Default + 'static,
         E: for<'a> Editor<'a, Value = T>,
     {
         let ctx = tooltip_context();
         let mut field = field(Some(value));
-        field.descriptor.help_description = Some("Field help".to_owned());
+        field.descriptor.to_mut().help_description = Some("Field help".into());
 
         let (_, output) = editor_frame(&ctx, vec![], editor, &mut field);
         assert!(text_pos(&output, "Field help").is_none());
@@ -450,9 +451,9 @@ fn disabled_editors_hide_edit_actions_and_keep_warnings() {
     let ctx = Context::default();
     let mut list = field(Some(vec!["Existing item".to_owned()]));
     let mut required = field::<bool>(None);
-    required.descriptor.name = "required".to_owned();
-    required.descriptor.nullable = false;
-    required.descriptor.enforce_not_null = true;
+    required.descriptor.to_mut().name = "required".into();
+    required.descriptor.to_mut().nullable = false;
+    required.descriptor.to_mut().enforce_not_null = true;
     let mut checkbox = field(Some(true));
     let mut relation = field(Some(99));
 
