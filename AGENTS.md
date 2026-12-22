@@ -9,35 +9,47 @@ requiring access to a past chat or a private wiki. Update facts when the code ch
 
 ### The "Don't"s:
 
-- When encountering a lint in production code - do not simply permit the lint with the associated `#[allow]` directive
-  without human approval - understand *why* the lint is in place in the first place, then fix the code to fix the lint.
-  This rule is likely to be relaxed for test & example code if requested.
-- Don't introduce new external thirdparty libraries without human approval.
-- Don't introduce new Licenses without human approval and updating the `cargo deny` config file - `/deny.toml`
-- Don't introduce new dependencies between internal modules without human approval.
+- When encountering a lint in production code - do not simply permit the lint with the associated `#[allow]` or
+  `#[expect]` directive without human approval - understand *why* the lint is in place in the first place, then fix the
+  code to fix the lint. This rule is likely to be relaxed for test & example code if requested.
+- The supply chain is explicitly controlled:
+    - Don't introduce new external thirdparty libraries without human approval.
+    - Don't introduce new Licenses without human approval and updating the `cargo deny` config file - `/deny.toml`.
+    - Don't introduce new production dependencies between internal modules without human approval. The dependency tree
+      is controlled in `doc/deptree.puml`. Development/test/example dependencies are generally acceptable if they're
+      already within the workspace.
 - Don't introduce new feature flags within modules without human approval.
     - Exception: the `alloc` and `std` flags if required to utilize code gated behind a dependent module's `alloc` or
       `std` flag.
 - Don't use `unwrap()`, use `expect()` with a good message, and only within examples & test code - *never* within
   production code.
 - Don't use any code that could panic without human approval, and then document the conditions exhaustively. That
-  includes any function/method with `unchecked` in the name.
+  includes any function/method with `unchecked` in the name as well as structures like indexing slicing. Use iteration
+  methods or checked `.get()` functions.
 - Don't use structures that could loop forever without halting. If in question, include a reasonable maximum loop count
   and break with an error.
 - Don't modify code beyond the current scope of work. If in question, stop and ask for approval to include the area in
   the scope of work.
-- Don't ignore or modify elements within this "Don't"s section without human approval. Feel free to add learned "Don't"s
+- Don't ignore or modify elements within this "Don't"s section without human approval. Feel free to suggest learned
+  "Don't"s
   to it. If you have questions or uncertainty, stop and ask for clarification.
 
 ### The "Caution"s:
 
-- Be cognizant of subtracting values from any unsigned value, it could underflow and panic. Always use the `saturating`
-  or `wrapping` methods to ensure consistent behavior.
+- Be cognizant of subtracting values from any unsigned value, it could underflow and panic. Use the `saturating`
+  or `wrapping` methods to ensure consistent clamping behavior when applicable and reasonable. Ensure consistent
+  behavior across both debug and release builds.
+- If a module has `alloc` or `std` feature flags present, gate code behind the appropriate feature flag. If it's a small
+  amount of code in the module, use one of the feature macros in `irox_tools`. If it's something intrinsic to the module
+  or struct, gate the whole module itself. The goal is to preserve as much `no_std` code as is feasible and practicable.
+- When adding any new feature, ensure the main export module `irox` is updated to include that feature as a re-export.
 
 ### The "Do"s:
 
-- Follow the "Boy Scout Rule": Leave the code as nice, or nicer than you found it. Don't degrade existing capability
-  unnecessarily without human approval.
+- Follow the "Boy Scout Rule": Leave the code as nice, or nicer than you found it.
+    - Don't degrade existing capability unnecessarily without human approval.
+    - Apply this rule within the scope of the requested work. Report any encountered unrelated or dependent defects or
+      areas for improvement and obtain clearance before making changes.
 - When gating things behind features - use the feature macros in [`./libraries/tools/src/macros.rs`]
 - If doing ANY work with ANY physical quantity - use the structs in [`./libraries/units`]
 - If doing ANY work with time or durations - use the structs in [`./libraries/time`] over those in `std`
