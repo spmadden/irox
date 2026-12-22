@@ -11,8 +11,8 @@
 /// Wrapper enum around generic types
 #[derive(Clone, Eq, PartialEq, Debug, Hash)]
 pub enum BufWrapper<'a> {
-    Shared(alloc::sync::Arc < Box<[u8]> >),
-    Owned(Vec<u8>),
+    Shared(alloc::sync::Arc < alloc::boxed::Box<[u8]> >),
+    Owned(alloc::vec::Vec<u8>),
     Borrowed(&'a [u8])
 }
 impl BufWrapper<'_> {
@@ -52,11 +52,11 @@ impl AsMut<[u8]> for BufWrapper<'_> {
         match self {
             BufWrapper::Owned(s) => s,
             BufWrapper::Borrowed(s) => {
-                *self = BufWrapper::Owned(Vec::from(*s));
+                *self = BufWrapper::Owned(alloc::vec::Vec::from(*s));
                 self.as_mut()
             }
             BufWrapper::Shared(s) => {
-                let val = Vec::from(s.as_ref().as_ref());
+                let val = alloc::vec::Vec::from(s.as_ref().as_ref());
                 *self = BufWrapper::Owned(val);
                 self.as_mut()
             },
