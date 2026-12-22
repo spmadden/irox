@@ -145,7 +145,12 @@ impl<T: Default + Sized + Copy> ZeroedBuffer for Box<[T]> {
 macro_rules! impl_sized_vec {
     ($name:ident) => {
         #[derive(Debug, Clone, Eq, PartialEq)]
-        pub struct $name(Vec<u8>);
+            pub struct $name(Vec<u8>);
+            impl $name {
+                pub fn take(self) -> Vec<u8> {
+                    self.0
+                }
+            }
             impl core::ops::Deref for $name {
                 type Target = Vec<u8>;
             
