@@ -46,6 +46,7 @@ pub mod digest;
 mod error;
 // mod objects;
 // pub use objects::*;
+pub mod pcr;
 mod tpm;
 
 pub use error::*;

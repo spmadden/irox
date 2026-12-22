@@ -2,11 +2,15 @@
 // Copyright 2026 IROX Contributors
 //
 
+use crate::alg::HashType;
 use crate::clock::TpmsTimeInfo;
 use crate::command::{CommandResponseType, Message, StructureType};
-use crate::digest::Tpm2BDigest;
+use crate::digest::{
+    Tpm2BDigest, Tpm2PcrSelect, TpmListPcrSelection, TpmPcrReadResponse, TpmsPcrSelection,
+};
 use crate::error::TpmError;
-use irox_bits::{Bits, BitsWrapper};
+use crate::pcr::PCRs;
+use irox_bits::{Bits, BitsWrapper, WriteToBEBits};
 use irox_structs::Struct;
 use irox_tools::buf::{BufWrapper, FixedU8Buf};
 use std::fs::OpenOptions;
@@ -26,7 +30,7 @@ impl TPM {
         let read = self.handle.read(buf.as_mut_full())?;
         buf.update_length(read)?;
         // println!("Read: {read}");
-        // buf.as_ref_used().hexdump();
+        // irox_tools::hex::HexDump::hexdump(&mut buf.as_ref_used());
         let mut rd = buf.as_ref_used();
 
         let message = Message::parse_from(&mut rd)?;
@@ -73,6 +77,46 @@ impl TPM {
         let mut pld = response.payload.as_ref();
         let info = TpmsTimeInfo::parse_from(&mut pld)?;
         Ok(info)
+    }
+
+    pub fn read_pcrs(&mut self, hash_type: HashType) -> Result<PCRs, TpmError> {
+        let mut out = PCRs::new(hash_type);
+        let mut idx = 0;
+        for mask in &[0xFF0000, 0x00FF00, 0x0000FF] {
+            let mut buf = Vec::<u8>::new();
+            mask.write_be_to(&mut buf)?;
+            buf.reverse();
+            buf.pop();
+            buf.reverse();
+            let msg = TpmListPcrSelection {
+                selection: Vec::from([TpmsPcrSelection {
+                    hash: hash_type,
+                    pcr: Tpm2PcrSelect { buf },
+                }]),
+            };
+            let mut buf = Vec::<u8>::new();
+            msg.write_to(&mut buf)?;
+            let cmd = Message {
+                tag: StructureType::NoSessions,
+                code: CommandResponseType::PcrRead,
+                payload: BufWrapper::Borrowed(buf.as_slice()),
+            };
+
+            let mut wrap = BitsWrapper::Borrowed(&mut self.handle);
+            cmd.write_to(&mut wrap)?;
+            let response = self.get_response()?;
+            if response.code != CommandResponseType::NoError {
+                return Err(TpmError::ResponseError("PCR read error".into()));
+            }
+            let mut pld = response.payload.as_ref();
+            let mut selection = TpmPcrReadResponse::parse_from(&mut pld)?;
+            for digest in selection.pcr_digests.digests.drain(..) {
+                let b = digest.buf;
+                out.pcrs.insert(idx, b.take().into_boxed_slice());
+                idx += 1;
+            }
+        }
+        Ok(out)
     }
 }
 

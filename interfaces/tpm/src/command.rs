@@ -34,6 +34,7 @@ impl Struct for Message<'_> {
         let tag = StructureType::parse_from(input)?;
         let size = input.read_be_u32()?;
         let code = CommandResponseType::parse_from(input)?;
+        // println!("{size} // {code:?}");
         // let code = input.read_be_u32()?;
         let rem = size.saturating_sub(2).saturating_sub(4).saturating_sub(4);
         let payload = input.read_exact_vec(rem as usize)?;
@@ -66,6 +67,9 @@ pub enum CommandResponseType {
     NoError = 0x0000,
     GetRandom = 0x017B,
     ReadClock = 0x0181,
+    PcrRead = 0x017E,
+
+    ErrParamWrongSize = 0x01D5,
 }
 impl Struct for CommandResponseType {
     type ImplType = CommandResponseType;
