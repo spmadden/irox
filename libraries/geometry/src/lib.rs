@@ -20,6 +20,7 @@ mod geometry;
 cfg_feature_alloc! {
     mod kdtree;
     pub use kdtree::*;
+    pub mod network_fixtures;
     mod polygon;
     pub use polygon::*;
     mod quadtree;

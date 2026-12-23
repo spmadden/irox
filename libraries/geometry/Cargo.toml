@@ -33,6 +33,12 @@ criterion.workspace = true
 name = "quadtree"
 harness = false
 required-features = ["alloc"]
+
+[[example]]
+name = "barnes_hut"
+required-features = ["alloc"]
+test = true
+
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
