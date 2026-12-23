@@ -80,7 +80,7 @@ mod tests {
     pub fn test() {
         let tm = crate::tiles::Tileizer::<f64>::default();
         tm.get_tiles(|tile| {
-            println!("Tile: {:?}", tile);
+            println!("Tile: {tile:?}");
         });
     }
 
@@ -90,7 +90,7 @@ mod tests {
         let tm = crate::tiles::Tileizer::<f64>::default();
 
         tm.get_tiles(|tile| {
-            println!("Tile: {:?}", tile);
+            println!("Tile: {tile:?}");
         });
     }
 }
