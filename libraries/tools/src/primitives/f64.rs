@@ -405,11 +405,11 @@ impl FloatExt for f64 {
     }
 
     fn atan(self) -> Self {
-        todo!()
+        trig::atan2(self, 1.0)
     }
 
-    fn atan2(self, _o: Self) -> Self {
-        todo!()
+    fn atan2(self, x: Self) -> Self {
+        trig::atan2(self, x)
     }
 
     fn min(self, o: Self) -> Self {

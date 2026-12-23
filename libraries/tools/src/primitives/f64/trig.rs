@@ -2,9 +2,9 @@
 // Copyright 2026 IROX Contributors
 //
 
-//! Full-range floating-point front end for the CORDIC rotation.
+//! Floating-point CORDIC rotation and vectoring.
 
-use core::f64::consts::{FRAC_PI_2, FRAC_PI_4};
+use core::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
 // floor((2/pi) * 2^1152), least significant word first. At f64::MAX the
 // discarded tail contributes less than 2^-128 of a quarter turn. Keeping
@@ -100,4 +100,50 @@ pub(super) fn cos_sin(radians: f64) -> (f64, f64) {
             sin
         },
     )
+}
+
+/// Find the angle of (1, slope) in the first octant, 0 <= slope <= 1.
+fn atan_unit(slope: f64) -> f64 {
+    // Only rotate towards the x axis when the step will not cross it.
+    // This keeps all additions to the angle positive, even for tiny slopes.
+    let (mut x, mut y) = (1.0, slope);
+    let mut angle = 0.0;
+    let mut scale = 1.0;
+    for step in super::THETA_TABLE.into_iter().take(28) {
+        let dy = x * scale;
+        if y >= dy {
+            x += y * scale;
+            y -= dy;
+            angle += step;
+        }
+        scale *= 0.5;
+    }
+    // The remaining slope r is below 2^-27. Replacing atan(r) by r
+    // contributes at most r^3/3 radians and preserves subnormal inputs.
+    angle + y / x
+}
+
+/// Return the direction of (x, y) in radians in [-pi, pi].
+pub(super) fn atan2(y: f64, x: f64) -> f64 {
+    if x.is_nan() || y.is_nan() {
+        return f64::NAN;
+    }
+    // Dividing the smaller magnitude by the larger avoids overflow. Handle
+    // both zeros and both infinities separately to avoid undefined ratios.
+    let (ax, ay) = (x.abs(), y.abs());
+    let angle = if ay == 0.0 {
+        0.0
+    } else if ay.is_infinite() && ax.is_infinite() {
+        FRAC_PI_4
+    } else if ay > ax {
+        FRAC_PI_2 - atan_unit(ax / ay)
+    } else {
+        atan_unit(ay / ax)
+    };
+    let angle = if x.is_sign_negative() {
+        PI - angle
+    } else {
+        angle
+    };
+    angle.copysign(y)
 }

@@ -163,7 +163,7 @@ impl FloatExt for f32 {
         if cfg!(feature = "std") {
             f32::atan(self)
         } else {
-            todo!()
+            FloatExt::atan(f64::from(self)) as f32
         }
     }
 
@@ -171,8 +171,7 @@ impl FloatExt for f32 {
         if cfg!(feature = "std") {
             f32::atan2(self, o)
         } else {
-            let _o = o;
-            todo!()
+            FloatExt::atan2(f64::from(self), f64::from(o)) as f32
         }
     }
 
