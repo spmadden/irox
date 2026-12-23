@@ -3,6 +3,7 @@
 //
 
 //! Render a regional substation mesh, all feeders, and every urban and rural load.
+//! Use `--fdp` for live playback or `--ticks N` for headless timing.
 
 mod network;
 
@@ -23,5 +24,11 @@ mod tests {
             "urban substation",
             72,
         )
+    }
+
+    #[test]
+    #[ignore = "full all-pairs FDP tick, run in release mode"]
+    fn regional_grid_fdp() -> Result<(), String> {
+        super::network::tests::check_fdp(super::regional_grid())
     }
 }

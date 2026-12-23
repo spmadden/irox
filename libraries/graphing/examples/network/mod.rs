@@ -2,11 +2,16 @@
 // Copyright 2026 IROX Contributors
 //
 
-//! Exercise the same rendering path as the smaller graphing examples. The
-//! network supplies a complete layout, so a frame needs no simulation tick.
+//! Render the complete fixture immediately. Run the same FDP forces as the
+//! smaller examples on demand, independently of the rendering frame rate.
 
+mod simulation;
+#[cfg(test)]
+pub mod tests;
+
+use self::simulation::{Timings, Worker};
 use egui::emath::TSTransform;
-use egui::{pos2, vec2, CentralPanel, Rect, Ui, ViewportBuilder};
+use egui::{vec2, Button, CentralPanel, Rect, Ui, ViewportBuilder};
 use irox_egui_extras::eframe;
 use irox_egui_extras::fonts::{load_fonts, FontSet};
 use irox_egui_extras::toolframe::{ToolApp, ToolFrame, ToolFrameOptions};
@@ -14,63 +19,33 @@ use irox_geometry::network_fixtures::Network;
 use irox_graphing::egui::renderer::{DefaultNodeRenderer, DEFAULT_NODE_RENDERER};
 use irox_graphing::egui::search::{SearchResult, SearchWidget};
 use irox_graphing::egui::FDPSimulationWidget;
-use irox_graphing::{Edge, EdgeDescriptor, Graph, Node};
-use irox_tools::identifier::Identifier;
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::Arc;
 
 struct NetworkApp {
     widget: FDPSimulationWidget,
     search: SearchWidget,
     bounds: Rect,
     spacing: u32,
+    network: Arc<Network>,
+    worker: Option<Worker>,
+    running: bool,
+    timings: Timings,
+    error: Option<String>,
 }
 
 impl NetworkApp {
     fn new(network: Network) -> Result<Self, String> {
-        let mut graph = Graph::new();
-        let mut bounds = Rect::NOTHING;
-        if network.positions.len() != network.roles.len() {
-            return Err("Every network position needs a role".into());
-        }
-        for (index, (position, role)) in network.positions.iter().zip(network.roles).enumerate() {
-            let mut node = Node::from_id(Identifier::Integer(index as u64));
-            node.descriptor.description = Some(format!("{role} {index}"));
-            graph.add_node(node.into())?;
-            bounds.extend_with(pos2(position.vx as f32, position.vy as f32));
-        }
-        for (index, (left, right)) in network.edges.into_iter().enumerate() {
-            if left >= network.positions.len() || right >= network.positions.len() {
-                return Err(format!("Missing endpoint for network edge {index}"));
-            }
-            let edge = Edge::Undirected {
-                descriptor: EdgeDescriptor(Identifier::Integer(index as u64).into()),
-                left: Identifier::Integer(left as u64).into(),
-                right: Identifier::Integer(right as u64).into(),
-            };
-            graph.add_edge(edge.into())?;
-        }
-
-        let mut widget = FDPSimulationWidget::new(Rc::new(RefCell::new(graph)));
-        widget.play = false;
-        // Graph iteration order is arbitrary. Seed the working positions by
-        // node ID before rendering the first edge.
-        let mut missing = None;
-        widget.sim.iter_nodes(|id, _, working| {
-            if let Some(&position) = network.positions.get(id.int_value() as usize) {
-                working.current_position = position;
-            } else {
-                missing = Some(id.int_value());
-            }
-        });
-        if let Some(id) = missing {
-            return Err(format!("Missing position for network node {id}"));
-        }
+        let (widget, bounds) = simulation::widget(&network)?;
         Ok(Self {
             widget,
             search: SearchWidget::new(),
             bounds,
             spacing: 1,
+            network: Arc::new(network),
+            worker: None,
+            running: false,
+            timings: Timings::default(),
+            error: None,
         })
     }
 
@@ -97,6 +72,73 @@ impl NetworkApp {
         )
     }
 
+    fn reset(&mut self) -> Result<(), String> {
+        self.worker = None;
+        self.running = false;
+        self.timings = Timings::default();
+        self.error = None;
+        self.bounds =
+            simulation::set_positions(&mut self.widget.sim, &self.network.positions, self.spacing)?;
+        Ok(())
+    }
+
+    fn request_tick(&mut self, ctx: &egui::Context) -> Result<(), String> {
+        let worker = match &mut self.worker {
+            Some(worker) => worker,
+            None => self.worker.insert(Worker::new(self.network.clone())?),
+        };
+        worker.request(ctx)
+    }
+
+    fn poll_tick(&mut self) -> Result<(), String> {
+        if let Some(worker) = &mut self.worker {
+            if let Some(layout) = worker.poll()? {
+                self.bounds = simulation::set_positions(
+                    &mut self.widget.sim,
+                    &layout.positions,
+                    self.spacing,
+                )?;
+                self.timings = layout.timings;
+                if self.timings.done {
+                    self.running = false;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn controls(&mut self, ui: &mut Ui) -> Result<bool, String> {
+        self.poll_tick()?;
+        let pending = self.worker.as_ref().is_some_and(Worker::pending);
+        let ready = self.error.is_none() && !self.timings.done;
+        let label = if self.running { "Pause" } else { "Run FDP" };
+        if ui.add_enabled(ready, Button::new(label)).clicked() {
+            self.running = !self.running;
+        }
+        let step = ui
+            .add_enabled(ready && !pending && !self.running, Button::new("Step"))
+            .clicked();
+        if ui.add_enabled(!pending, Button::new("Reset")).clicked() {
+            self.reset()?;
+            return Ok(true);
+        }
+        if (self.running || step) && !pending {
+            self.request_tick(ui.ctx())?;
+        }
+        if self.worker.as_ref().is_some_and(Worker::pending) {
+            ui.spinner();
+            if !self.running {
+                ui.label("Finishing tick");
+            }
+        } else if self.timings.done {
+            ui.label("Complete");
+        }
+        if self.timings.tick > 0 {
+            ui.label(self.timings.summary());
+        }
+        Ok(false)
+    }
+
     fn show(&mut self, ui: &mut Ui) {
         let mut fit = false;
         ui.horizontal_wrapped(|ui| {
@@ -119,6 +161,19 @@ impl NetworkApp {
             }
             if spacing != self.spacing {
                 self.set_spacing(spacing);
+            }
+        });
+        ui.horizontal_wrapped(|ui| {
+            match self.controls(ui) {
+                Ok(reset) => fit |= reset,
+                Err(err) => {
+                    self.running = false;
+                    self.worker = None;
+                    self.error = Some(err);
+                }
+            }
+            if let Some(err) = &self.error {
+                ui.colored_label(ui.visuals().error_fg_color, err);
             }
         });
         let area = ui.available_rect_before_wrap();
@@ -185,7 +240,24 @@ impl ToolApp for NetworkApp {
 
 pub fn run(title: &'static str, network: Network) -> Result<(), String> {
     irox_log::init_console_level(irox_log::log::Level::Info);
-    let app = NetworkApp::new(network)?;
+    let mut args = std::env::args_os().skip(1);
+    let usage =
+        "Expected --fdp for live playback or --ticks N for a positive number of headless ticks";
+    let running = match (args.next(), args.next(), args.next()) {
+        (None, None, None) => false,
+        (Some(flag), None, None) if flag == "--fdp" => true,
+        (Some(flag), Some(count), None) if flag == "--ticks" => {
+            let ticks = count
+                .to_str()
+                .and_then(|arg| arg.parse::<u32>().ok())
+                .filter(|n| *n > 0)
+                .ok_or(usage)?;
+            return simulation::measure(title, &network, ticks);
+        }
+        _ => return Err(usage.into()),
+    };
+    let mut app = NetworkApp::new(network)?;
+    app.running = running;
     let options = eframe::NativeOptions {
         viewport: ViewportBuilder::default().with_inner_size(vec2(1200., 860.)),
         ..Default::default()
@@ -227,9 +299,11 @@ pub fn check(
     role: &str,
     matches: usize,
 ) -> Result<(), String> {
+    use egui::pos2;
     use irox_graphing::egui::renderer::DEFAULT_EDGE_RENDERER;
     use std::cell::Cell;
     use std::collections::HashSet;
+    use std::rc::Rc;
 
     let positions = network.positions.clone();
     let mut app = NetworkApp::new(network)?;
@@ -321,7 +395,7 @@ pub fn check(
         // This headless frame has no GPU texture manager.
         output.textures_delta.clear();
         check_counts("Renderer", seen_nodes.take().len(), seen_edges.take().len())?;
-        if app.widget.sim.params.tick != 0 {
+        if app.widget.sim.params.tick != 0 || app.worker.is_some() {
             return Err("Simulation advanced while paused".into());
         }
     }
