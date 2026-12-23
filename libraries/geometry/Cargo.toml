@@ -26,6 +26,13 @@ irox-tools = {workspace = true}
 irox-units = {workspace = true}
 egui = {workspace = true, default-features = false, optional = true}
 
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "quadtree"
+harness = false
+required-features = ["alloc"]
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
