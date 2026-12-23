@@ -31,6 +31,7 @@ irox-egui-extras = {workspace = true, default-features = false, features = ["glo
 profiling = {workspace = true, optional = true}
 
 [dev-dependencies]
+irox-geometry = {workspace = true, features = ["alloc"]}
 serde_json = {workspace = true, features = ["preserve_order"] }
 serde = {workspace = true, features = ["derive"]}
 egui = {workspace = true, default-features = false, features = ["persistence"]}
@@ -47,6 +48,16 @@ required-features = ["egui", "irox-egui-extras/serde"]
 [[example]]
 name = "multitree"
 required-features = ["egui"]
+
+[[example]]
+name = "campus"
+required-features = ["egui"]
+test = true
+
+[[example]]
+name = "regional_grid"
+required-features = ["egui"]
+test = true
 
 [[test]]
 name = "forces"

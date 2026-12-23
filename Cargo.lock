@@ -2293,6 +2293,7 @@ dependencies = [
 name = "irox-geometry"
 version = "0.3.0"
 dependencies = [
+ "criterion",
  "egui",
  "irox-tools",
  "irox-units",
