@@ -6,13 +6,15 @@
 //! A collection of utilities for the f32 built-in
 //!
 
+use crate::f64::FloatExt;
 use crate::{FloatIsh, FromF64, PrimitiveMath, ToF64, ToSigned};
 
-impl crate::f64::FloatExt for f32 {
+impl FloatExt for f32 {
     type Size = u32;
 
+    // Every finite f32 and its rounded integer are exactly representable in f64.
     fn trunc(self) -> f32 {
-        (self as u64) as f32
+        FloatExt::trunc(f64::from(self)) as f32
     }
 
     fn fract(self) -> f32 {
@@ -23,21 +25,15 @@ impl crate::f64::FloatExt for f32 {
         f32::from_bits(self.to_bits() & 0x7FFF_FFFF)
     }
     fn round(self) -> f32 {
-        crate::f64::round(self)
+        FloatExt::round(f64::from(self)) as f32
     }
 
     fn floor(self) -> f32 {
-        if self.is_sign_negative() {
-            return (self - 1.0).trunc();
-        }
-        self.trunc()
+        FloatExt::floor(f64::from(self)) as f32
     }
 
     fn ceil(self) -> f32 {
-        if self.is_sign_positive() {
-            return (self + 1.0).trunc();
-        }
-        self.trunc()
+        FloatExt::ceil(f64::from(self)) as f32
     }
 
     fn signum(self) -> f32 {
@@ -144,7 +140,7 @@ impl crate::f64::FloatExt for f32 {
         if cfg!(feature = "std") {
             f32::sin(self)
         } else {
-            todo!()
+            FloatExt::sin(f64::from(self)) as f32
         }
     }
 
@@ -152,14 +148,14 @@ impl crate::f64::FloatExt for f32 {
         if cfg!(feature = "std") {
             f32::cos(self)
         } else {
-            todo!()
+            FloatExt::cos(f64::from(self)) as f32
         }
     }
     fn tan(self) -> Self {
         if cfg!(feature = "std") {
             f32::tan(self)
         } else {
-            self.sin() / self.cos()
+            FloatExt::tan(f64::from(self)) as f32
         }
     }
 

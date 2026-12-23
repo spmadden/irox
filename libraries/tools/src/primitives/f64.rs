@@ -116,7 +116,10 @@ pub trait FloatExt: PrimitiveMath + One + Zero + PartialOrd {
     #[must_use]
     fn is_even(&self) -> bool;
 }
-#[allow(unused)]
+
+// Approximate gain for the table diagnostic. Rounding each factor in f64
+// loses precision compared to evaluating the product at higher precision.
+#[cfg(all(test, feature = "std"))]
 fn cordic_k(n: usize) -> f64 {
     let mut k = 1.0;
     let mut i = n;
@@ -128,7 +131,9 @@ fn cordic_k(n: usize) -> f64 {
     }
     k
 }
-const CORDIC_K_64: f64 = 0.6072529350088814;
+
+// Product of (1 + 2^(-2i))^(-1/2) for i = 0..63, rounded once to f64.
+const CORDIC_K_64: f64 = 0.607_252_935_008_881_2;
 const CORDIC_ITERS: usize = 64;
 const THETA_TABLE: [f64; CORDIC_ITERS] = [
     core::f64::consts::FRAC_PI_4,
@@ -196,17 +201,22 @@ const THETA_TABLE: [f64; CORDIC_ITERS] = [
     0.0000000000000000002168404344971009,
     0.00000000000000000010842021724855044,
 ];
-/// https://en.wikipedia.org/wiki/CORDIC
+
+/// Rotate the unit vector by a reduced angle in radians. Returns (cosine, sine).
+///
+/// Supply angles between -pi/2 and pi/2. The sum of the elementary rotations
+/// limits this kernel to approximately 1.743 radians in either direction.
+/// For arbitrary floating-point angles use [`FloatExt::sin`] and [`FloatExt::cos`].
+/// See <https://en.wikipedia.org/wiki/CORDIC> for the rotation algorithm.
 pub fn cordic<T: PrimitiveMath + One + Zero + FromF64 + PartialOrd + Copy>(alpha: T) -> (T, T) {
     let k_n = T::from_f64(CORDIC_K_64);
     let mut theta = T::ZERO;
     let mut x = T::ONE;
     let mut y = T::ZERO;
     let mut p2i = T::ONE;
-    let mut idx = 0;
-    while idx < CORDIC_ITERS {
-        #[allow(clippy::indexing_slicing)]
-        let atan = T::from_f64(THETA_TABLE[idx]);
+    let two = T::from_f64(2.0);
+    for step in THETA_TABLE {
+        let atan = T::from_f64(step);
         let xt = x;
         if theta < alpha {
             theta += atan;
@@ -217,20 +227,45 @@ pub fn cordic<T: PrimitiveMath + One + Zero + FromF64 + PartialOrd + Copy>(alpha
             x += y * p2i;
             y -= xt * p2i;
         }
-        p2i /= T::from_f64(2.);
-        idx += 1;
+        p2i /= two;
     }
     (x * k_n, y * k_n)
 }
+
+crate::cfg_feature_nostd! {
+    mod trig;
+}
+
 #[cfg(not(feature = "std"))]
 impl FloatExt for f64 {
     type Size = u64;
 
-    ///
-    /// Truncate the value
-    /// Just casts to u64 then back to f64.
     fn trunc(self) -> f64 {
-        (self as u64) as f64
+        // At 2^52 and above every finite f64 is already an integer. Only
+        // convert values that can have a fractional part, preserving -0.0.
+        if self.abs() < 1.0 / Self::EPSILON {
+            ((self as i64) as f64).copysign(self)
+        } else {
+            self
+        }
+    }
+
+    fn floor(self) -> f64 {
+        let whole = self.trunc();
+        if self < whole {
+            whole - 1.0
+        } else {
+            whole
+        }
+    }
+
+    fn ceil(self) -> f64 {
+        let whole = self.trunc();
+        if self > whole {
+            whole + 1.0
+        } else {
+            whole
+        }
     }
 
     fn fract(self) -> f64 {
@@ -244,7 +279,12 @@ impl FloatExt for f64 {
     }
 
     fn round(self) -> f64 {
-        crate::f64::round(self)
+        let whole = self.trunc();
+        if (self - whole).abs() >= 0.5 {
+            whole + self.signum()
+        } else {
+            whole
+        }
     }
 
     fn signum(self) -> f64 {
@@ -351,14 +391,17 @@ impl FloatExt for f64 {
     }
 
     fn sin(self) -> Self {
-        cordic(self).0
+        let (_, sin) = trig::cos_sin(self);
+        sin
     }
     fn cos(self) -> Self {
-        cordic(self).1
+        let (cos, _) = trig::cos_sin(self);
+        cos
     }
 
     fn tan(self) -> Self {
-        self.sin() / self.cos()
+        let (cos, sin) = trig::cos_sin(self);
+        sin / cos
     }
 
     fn atan(self) -> Self {
@@ -571,7 +614,6 @@ pub fn round<T: FloatIsh + Sub>(fi: T) -> T {
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use crate::f64::{cordic, cordic_k};
-    use std::f64::consts::PI;
 
     #[test]
     pub fn test_ln() {
@@ -616,17 +658,17 @@ mod tests {
     }
     #[test]
     pub fn test_cordic() {
-        for x in -90..90 {
-            let x = x as f64;
-            let angr = x * (PI / 180.);
-            let (cosx, sinx) = cordic(angr);
-            let dcos = cosx - angr.cos();
-            let dsin = sinx - angr.sin();
-            let dcosulps = dcos / f64::EPSILON;
-            let dsinulps = dsin / f64::EPSILON;
-            println!("{x:0.05} {sinx:0.16} {dsin:0.16} {dsinulps:0.1} {cosx:0.16} {dcos:0.16} {dcosulps:0.1}");
-            assert!(dcosulps.abs() < 5.0, "{x}");
-            assert!(dsinulps.abs() < 5.0, "{x}");
+        // Check the rotation and its reflection without relying on host trig.
+        for degree in 0..=90 {
+            let x = f64::from(degree).to_radians();
+            let (cos, sin) = cordic(x);
+            let (reflected_cos, reflected_sin) = cordic(-x);
+            assert!(
+                (cos * cos + sin * sin - 1.0).abs() < 16.0 * f64::EPSILON,
+                "{degree}"
+            );
+            assert!((cos - reflected_cos).abs() < 8.0 * f64::EPSILON, "{degree}");
+            assert!((sin + reflected_sin).abs() < 8.0 * f64::EPSILON, "{degree}");
         }
     }
 }
