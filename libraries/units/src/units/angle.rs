@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Copyright 2025 IROX Contributors
+// Copyright 2025-2026 IROX Contributors
 //
 
 //!
@@ -57,28 +57,14 @@ impl AngleUnits {
 macro_rules! from_units_angle {
     ($type:ident) => {
         impl crate::units::FromUnits<$type> for AngleUnits {
-            fn from(&self, value: $type, units: Self) -> $type {
-                match self {
-                    AngleUnits::Degrees => match units {
-                        AngleUnits::Radians => value * RAD_2_DEG as $type,
-                        AngleUnits::Degrees => value as $type,
-
-                        AngleUnits::Minutes => value * RAD_2_DEG as $type * DEG_2_MIN as $type,
-                        AngleUnits::Seconds => value * RAD_2_DEG as $type * DEG_2_SEC as $type,
-                        AngleUnits::Revolutions => value / REV_2_RAD as $type,
-                        AngleUnits::Mils => value * RAD_2_MIL as $type,
-                    },
-                    AngleUnits::Radians => match units {
-                        AngleUnits::Degrees => value * DEG_2_RAD as $type,
-                        AngleUnits::Radians => value as $type,
-
-                        AngleUnits::Minutes => value * DEG_2_MIN as $type,
-                        AngleUnits::Seconds => value * DEG_2_SEC as $type,
-                        AngleUnits::Revolutions => value / REV_2_DEG as $type,
-                        AngleUnits::Mils => value * DEG_2_MIL as $type,
-                    },
-                    _ => todo!(),
+            fn from(&self, value: $type, source: Self) -> $type {
+                if *self == source {
+                    return value;
                 }
+                // Scale directly. Converting through a quantity of turns can
+                // underflow, and multiplying before dividing can overflow.
+                let scale = self.units_per_turn() / source.units_per_turn();
+                value * scale as $type
             }
         }
     };
@@ -209,7 +195,7 @@ impl Angle {
         // Reduce before converting or subtracting so large finite inputs cannot overflow.
         let source_turn = self.units.units_per_turn();
         let turn = other.units.units_per_turn();
-        let from = (self.value % source_turn) * (turn / source_turn);
+        let from = other.units.from(self.value % source_turn, self.units);
         let to = other.value % turn;
         let mut delta = (to - from) % turn;
         if delta > turn / 2.0 {
@@ -256,7 +242,7 @@ pub const REV_2_DEG: f64 = 360.;
 pub const REV_2_RAD: f64 = core::f64::consts::TAU;
 /// Minutes to Seconds factor
 pub const MIN_2_SEC: f64 = 60.;
-/// Mils to Revolutions factor
+/// Number of NATO mils in one revolution.
 pub const MIL_2_REV: f64 = 6400.;
 /// Degrees to Minutes factor
 pub const DEG_2_MIN: f64 = 60.;
