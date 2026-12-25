@@ -57,8 +57,13 @@ pub trait SeekRead {
     /// provided buffer.  The number of bytes read is returned.
     fn seek_read(&mut self, out: &mut [u8], offset: u64) -> Result<usize, Error>;
 
-    /// Reads all data from the offset into the provided buffer.  May require multiple file ops &
-    /// seeks if the calls do not read all the data.
+    /// Fills the buffer starting at `offset`, advancing by the number of bytes read.
+    /// A successful zero-byte read immediately retries at the same offset so that an
+    /// appendable source can supply data later. If the source keeps returning zero,
+    /// the default implementation retries indefinitely.
+    ///
+    /// For a fixed-length source where zero bytes signify EOF, call
+    /// [`Self::seek_read`] and handle `Ok(0)` explicitly.
     fn seek_read_all(&mut self, mut out: &mut [u8], mut offset: u64) -> Result<(), Error> {
         while !out.is_empty() {
             let split = self.seek_read(out, offset)?;
@@ -87,5 +92,42 @@ pub trait SeekWrite {
             input = nxt;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Error, SeekRead};
+    use crate::BitsErrorKind;
+
+    #[test]
+    fn seek_read_all_retries_a_zero_byte_read_at_the_same_offset() {
+        struct GrowingFile {
+            calls: usize,
+        }
+
+        impl SeekRead for GrowingFile {
+            fn seek_read(&mut self, out: &mut [u8], offset: u64) -> Result<usize, Error> {
+                self.calls += 1;
+                match (self.calls, offset, out) {
+                    (1, 7, [first, _]) => {
+                        *first = b'a';
+                        Ok(1)
+                    }
+                    (2, 8, [_]) => Ok(0),
+                    (3, 8, [second]) => {
+                        *second = b'b';
+                        Ok(1)
+                    }
+                    _ => BitsErrorKind::InvalidInput.err("Unexpected read request"),
+                }
+            }
+        }
+
+        let mut source = GrowingFile { calls: 0 };
+        let mut output = [0; 2];
+        source.seek_read_all(&mut output, 7).unwrap();
+        assert_eq!(&output, b"ab");
+        assert_eq!(source.calls, 3);
     }
 }
