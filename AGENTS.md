@@ -108,6 +108,7 @@ requiring access to a past chat or a private wiki. Update facts when the code ch
   `bits` (byte/bit streams), `tools` (general utilities), `units` (quantities and
   reference frames), `geometry`, `imagery`, `compression`, `carto`, `threading`,
   and `egui_extras` (IROX's egui extensions).
+  For compression work, see [the crate guidance](libraries/compression/AGENTS.md).
 - `data-formats/`: format readers/writers and codecs.
 - `interfaces/`: integrations and external APIs/transports; `eieio/`: I/O crates.
 - `tools/`: executable applications. `irox/`: aggregator crate.

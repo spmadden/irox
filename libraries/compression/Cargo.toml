@@ -20,9 +20,23 @@ std = []
 workspace = true
 
 [dev-dependencies]
+miniz_oxide.workspace = true
+criterion.workspace = true
 irox-bits = {workspace = true, features = ["std"]}
 irox-tools = {workspace = true, features = ["std"]}
 
 [dependencies]
 irox-bits = {workspace = true, features = ["alloc"]}
 irox-tools = {workspace = true, features = ["alloc"]}
+
+[[example]]
+name = "deflate"
+required-features = ["std"]
+
+[[bench]]
+name = "deflate"
+harness = false
+
+[[bench]]
+name = "buffers"
+harness = false

@@ -2,14 +2,8 @@
 // Copyright 2025-2026 IROX Contributors
 //
 
-use alloc::collections::VecDeque;
-use alloc::vec;
 use alloc::vec::Vec;
-use core::cmp::Ordering;
-use core::fmt::Debug;
-use irox_bits::{BitStreamDecoder, Bits, BitsError, BitsErrorKind, BitsWrapper, Error, MutBits};
-use irox_tools::buf::{UnlimitedBuffer, ZeroedBuffer};
-use irox_tools::format;
+use irox_bits::{Bits, BitsError, BitsErrorKind, BitsWrapper, Error};
 
 static CODE_LENGTH_ORDER: &[usize] = &[
     16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15,
@@ -44,395 +38,246 @@ pub enum DeflateBlockCommand {
     Literal(u8),
     Copy { length: usize, distance: usize },
 }
-enum DeflateBlockDecoder {
-    // Uncompressed,
-    CompressedHuffman {
-        literals: HuffTable,
-        distances: HuffTable,
-    },
-}
-impl DeflateBlockDecoder {
-    pub fn read_next<T: Bits>(
-        &self,
-        st: &mut BitStreamDecoder<'_, T>,
-    ) -> Result<Option<DeflateBlockCommand>, BitsError> {
-        match self {
-            DeflateBlockDecoder::CompressedHuffman {
-                literals,
-                distances,
-            } => {
-                let r = literals.find_next_code(st)?;
-                let len = match r.code {
-                    0..=255 => {
-                        return Ok(Some(DeflateBlockCommand::Literal(r.code as u8)));
-                    }
-                    256 => {
-                        return Ok(None);
-                    }
-                    257..=285 => {
-                        let Some(b) = LENGTH_BASE.get(r.code as usize - 257).copied() else {
-                            return Err(BitsError::new(
-                                BitsErrorKind::InvalidInput,
-                                "code out of range",
-                            ));
-                        };
-                        b + if (265..=284).contains(&r.code) {
-                            let ext = ((r.code - 257) >> 2) - 1;
-                            st.read_le_u32_bits(ext as u8)? as u16
-                        } else {
-                            0
-                        }
-                    }
-                    _ => {
-                        return Err(BitsError::new(
-                            BitsErrorKind::InvalidInput,
-                            "len exceeded 285",
-                        ));
-                    }
-                };
-                let r = distances.find_next_code(st)?;
-                let dist = match r.code {
-                    0..=29 => {
-                        let Some(b) = DISTANCE_BASE.get(r.code as usize).copied() else {
-                            return Err(BitsError::new(
-                                BitsErrorKind::InvalidInput,
-                                "code out of range",
-                            ));
-                        };
-                        b + if (2..=29).contains(&r.code) {
-                            let ext = (r.code >> 1) - 1;
-                            st.read_le_u32_bits(ext as u8)?
-                        } else {
-                            0
-                        }
-                    }
-                    _ => {
-                        return Err(BitsError::new(
-                            BitsErrorKind::InvalidInput,
-                            "dist exceeded 30",
-                        ));
-                    }
-                };
-                Ok(Some(DeflateBlockCommand::Copy {
-                    length: len as usize,
-                    distance: dist as usize,
-                }))
-            }
-        }
-    }
-}
-#[derive(Copy, Clone, PartialEq, Eq)]
-struct HuffLength {
-    code: u16,
-    bits: u16,
-    symbol: u32,
-    revsym: u32,
-}
-impl Debug for HuffLength {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.debug_struct("HuffLength")
-            .field("code", &self.code)
-            .field("bits", &self.bits)
-            .field(
-                "sym",
-                &format!("{:02} {:08b} {:02X}", self.symbol, self.symbol, self.symbol),
-            )
-            .field(
-                "revsym",
-                &format!("{:02} {:08b} {:02X}", self.revsym, self.revsym, self.revsym),
-            )
-            .finish()
-    }
-}
-
-impl PartialOrd<Self> for HuffLength {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl Ord for HuffLength {
-    fn cmp(&self, other: &Self) -> Ordering {
-        if self.bits == other.bits {
-            self.code.cmp(&other.code)
-        } else {
-            self.bits.cmp(&other.bits)
-        }
-    }
-}
-#[derive(Debug, Clone)]
-struct HuffTable {
-    lengths: Vec<HuffLength>,
-}
-impl HuffTable {
-    fn new_ordered(bootstrap: &[u16]) -> Result<Self, Error> {
-        let iter = bootstrap
-            .iter()
-            .enumerate()
-            .map(|(k, v)| (k, *v as i16))
-            .collect::<Vec<_>>();
-        Self::new(&iter)
-    }
-    fn new(bootstrap: &[(usize, i16)]) -> Result<Self, Error> {
-        let mut lengths = Vec::new();
-        let mut iter = bootstrap.iter();
-        let Some((mut start, mut bits)) = iter.next().copied() else {
-            return Err(Error::new(BitsErrorKind::InvalidInput, "empty bootstrap"));
-        };
-        for (finish, endbits) in iter {
-            if bits > 0 {
-                for code in start..*finish {
-                    lengths.push(HuffLength {
-                        code: code as u16,
-                        bits: bits as u16,
-                        symbol: u32::MAX,
-                        revsym: u32::MAX,
-                    })
-                }
-            }
-            start = *finish;
-            bits = *endbits;
-            if *endbits == -1 {
-                break;
-            }
-        }
-        if start > 0 && bits > 0 {
-            for code in start..bootstrap.len() {
-                lengths.push(HuffLength {
-                    code: code as u16,
-                    bits: bits as u16,
-                    symbol: u32::MAX,
-                    revsym: u32::MAX,
-                })
-            }
-        }
-        lengths.sort();
-        let mut bits = -1;
-        let mut symbol = -1;
-        for length in &mut lengths {
-            symbol += 1;
-            if length.bits as i32 != bits {
-                symbol <<= length.bits as i32 - bits;
-                bits = length.bits as i32;
-            }
-            length.symbol = symbol as u32;
-            length.revsym = reverse_bits(symbol as u32, bits);
-        }
-        Ok(Self { lengths })
-    }
-    fn find_next_code<T: Bits>(
-        &self,
-        st: &mut BitStreamDecoder<'_, T>,
-    ) -> Result<&HuffLength, BitsError> {
-        for v in &self.lengths {
-            if v.bits == 0 {
-                continue;
-            }
-            if st.peek_le_u32_bits(v.bits as u8)? == v.revsym {
-                st.read_le_u32_bits(v.bits as u8)?;
-                return Ok(v);
-            }
-        }
-        Err(BitsErrorKind::NotFound.into())
-    }
-    fn read_codelen_codes<T: Bits>(
-        &self,
-        cnt: usize,
-        st: &mut BitStreamDecoder<'_, T>,
-    ) -> Result<Vec<u16>, BitsError> {
-        let mut real_code_lengths = Vec::new();
-        let mut i = 0;
-        while i < cnt {
-            let l = self.find_next_code(st)?;
-            let code = l.code;
-            match code {
-                0..=15 => {
-                    real_code_lengths.push(code);
-                    i += 1;
-                }
-                16 => {
-                    let Some(last) = real_code_lengths.last().copied() else {
-                        return Err(Error::new(
-                            BitsErrorKind::InvalidInput,
-                            "can't use 16 on empty set",
-                        ));
-                    };
-                    let cnt = st.read_le_u32_bits(2)? as usize + 3;
-                    for _ in 0..cnt {
-                        real_code_lengths.push(last);
-                    }
-                    i += cnt;
-                }
-                17 => {
-                    let cnt = st.read_le_u32_bits(3)? as usize + 3;
-                    let end = real_code_lengths.len() + cnt;
-                    real_code_lengths.resize(end, 0);
-                    i += cnt;
-                }
-                18 => {
-                    let cnt = st.read_le_u32_bits(7)? as usize + 11;
-                    let end = real_code_lengths.len() + cnt;
-                    real_code_lengths.resize(end, 0);
-                    i += cnt;
-                }
-                _ => {
-                    return Err(BitsErrorKind::InvalidInput.into());
-                }
-            }
-        }
-        Ok(real_code_lengths)
-    }
-}
+/// Whole-block compatibility adapter around [`StreamDecoder`]. Defaults are
+/// finite; use [`Self::with_limits`] to select a policy. For bounded output
+/// chunks independent of DEFLATE block size, use `StreamDecoder` directly.
 pub struct Inflater<'a, T: Bits> {
-    stream: BitStreamDecoder<'a, T>,
-    bits_read: u8,
-    block: VecDeque<u8>,
-    block_offset: usize,
-    complete: bool,
+    stream: BitsWrapper<'a, T>,
+    decoder: Option<StreamDecoder>,
+    format: DeflateFormat,
+    limits: DecoderLimits,
+    block: Vec<u8>,
+    pending: Option<u8>,
+    boundary: bool,
+    failed: Option<BitsError>,
 }
-
 impl<'a, T: Bits> Inflater<'a, T> {
+    /// Conservative fixed overhead charged before accumulating a block.
+    pub const WORKING_MEMORY_BYTES: usize =
+        StreamDecoder::WORKING_MEMORY_BYTES + core::mem::size_of::<Self>();
+    pub fn new(stream: BitsWrapper<'a, T>) -> Self {
+        Self::with_limits(stream, DeflateFormat::Raw, DecoderLimits::default())
+    }
     pub fn new_zlib(stream: BitsWrapper<'a, T>) -> Self {
-        let mut out = Self {
-            stream: BitStreamDecoder::new(stream),
-            bits_read: 0,
-            block: <VecDeque<u8> as ZeroedBuffer>::new_zeroed(32768),
-            block_offset: 0,
-            complete: false,
-        };
-        let _ = out.read_zlib_header();
-        out
+        Self::with_limits(stream, DeflateFormat::Zlib, DecoderLimits::default())
     }
-    fn read_zlib_header(&mut self) -> Result<(), BitsError> {
-        let _cm = self.stream.read_le_u32_bits(4)?;
-        let _cinfo = self.stream.read_le_u32_bits(4)?;
-        let _fcheck = self.stream.read_le_u32_bits(5)?;
-        let _fdict = self.stream.read_le_u32_bits(1)?;
-        let _flevel = self.stream.read_le_u32_bits(2)?;
-        // println!("cm: {cm}, cinfo: {cinfo}, fcheck: {fcheck}, fdict: {fdict}, flevel: {flevel}");
-        Ok(())
+    /// Decode one gzip member, leaving following members/bytes in the source.
+    pub fn new_gzip(stream: BitsWrapper<'a, T>) -> Self {
+        Self::with_limits(stream, DeflateFormat::Gzip, DecoderLimits::default())
     }
+    /// Construction/working-memory failures are reported on the first read.
+    pub fn with_limits(
+        stream: BitsWrapper<'a, T>,
+        format: DeflateFormat,
+        limits: DecoderLimits,
+    ) -> Self {
+        Self {
+            stream,
+            decoder: None,
+            format,
+            limits,
+            block: Vec::new(),
+            pending: None,
+            boundary: true,
+            failed: None,
+        }
+    }
+    pub fn total_in(&self) -> u64 {
+        self.decoder.as_ref().map_or(0, StreamDecoder::total_in)
+    }
+    pub fn total_out(&self) -> u64 {
+        self.decoder.as_ref().map_or(0, StreamDecoder::total_out)
+    }
+    pub fn is_finished(&self) -> bool {
+        self.failed.is_none()
+            && self
+                .decoder
+                .as_ref()
+                .is_some_and(StreamDecoder::is_finished)
+    }
+    /// Recover the source. After successful completion its position is exactly
+    /// after the stream/member, without consuming trailing container bytes.
+    /// Before completion, a pending byte/partial compressed byte may be buffered.
+    pub fn into_inner(self) -> BitsWrapper<'a, T> {
+        self.stream
+    }
+    /// Return a complete block (possibly empty); only `None` ends the stream.
+    /// The block is accumulated under the working-memory limit. `WouldBlock`
+    /// and `Interrupted` preserve partial state for a subsequent call. Other
+    /// errors are sticky. Final block output is returned after trailer validation.
     pub fn read_deflate_block(&mut self) -> Result<Option<&[u8]>, BitsError> {
-        if self.complete {
+        if let Some(error) = self.failed {
+            return Err(error);
+        }
+        if self.is_finished() {
             return Ok(None);
         }
-        let bfinal = self.stream.read_le_u32_bits(1)? == 1;
-        let btype = self.stream.read_le_u32_bits(2)? as u8;
-        self.complete = bfinal;
-        let btype = DeflateBlockType::try_from(btype)?;
-        if btype == DeflateBlockType::Uncompressed {
-            let rem = 8 - (self.bits_read & 0x7);
-            if rem != 0 && rem != 8 {
-                let _ = self.stream.read_le_u32_bits(rem)?;
-                self.bits_read += rem;
+        if let Err(error) = self.read_block() {
+            if !matches!(
+                error.kind(),
+                BitsErrorKind::WouldBlock | BitsErrorKind::Interrupted
+            ) {
+                self.failed = Some(error);
+                self.block.clear();
             }
-            let del = self.stream.delegate();
-            let len = del.read_le_u16()?;
-            let _nlen = del.read_le_u16()?;
-            self.block.clear();
-            let bl = &mut self.block;
-            del.read_exact_into(len as usize, &mut *bl)?;
-            return Ok(self.block.as_slices().0.get(0..len as usize));
+            return Err(error);
         }
-        let dec = if btype == DeflateBlockType::CompressedDynamic {
-            let literals = self.stream.read_le_u32_bits(5)? as u16 + 257;
-            let distances = self.stream.read_le_u32_bits(5)? as u16 + 1;
-            let code_lengths = self.stream.read_le_u32_bits(4)? as usize + 4;
-
-            let mut lengths = vec![0; 19];
-            for idx in CODE_LENGTH_ORDER.iter().take(code_lengths) {
-                let v = self.stream.read_le_u32_bits(3)? as u16;
-                if let Some(l) = lengths.get_mut(*idx) {
-                    *l = v;
-                }
-            }
-            let table = HuffTable::new_ordered(&lengths)?;
-
-            let literals = table.read_codelen_codes(literals as usize, &mut self.stream)?;
-            let literals = HuffTable::new_ordered(&literals)?;
-            let distances = table.read_codelen_codes(distances as usize, &mut self.stream)?;
-            let distances = HuffTable::new_ordered(&distances)?;
-
-            DeflateBlockDecoder::CompressedHuffman {
-                literals,
-                distances,
-            }
+        if self.boundary || self.is_finished() {
+            Ok(Some(&self.block))
         } else {
-            let lit = vec![(0, 8), (144, 9), (256, 7), (280, 8), (288, -1)];
-            let literals = HuffTable::new(&lit)?;
-            let dist = vec![(0, 5), (32, -1)];
-            let distances = HuffTable::new(&dist)?;
-            DeflateBlockDecoder::CompressedHuffman {
-                literals,
-                distances,
-            }
-        };
-        while self.block.len() > 32768 {
-            self.block.pop_front();
+            Ok(None)
         }
-        self.block_offset = self.block.len();
-        while let Some(cmd) = dec.read_next(&mut self.stream)? {
-            match cmd {
-                DeflateBlockCommand::Literal(v) => {
-                    self.block.push_back(v);
+    }
+    fn read_block(&mut self) -> Result<(), BitsError> {
+        if self.decoder.is_none() {
+            self.decoder =
+                Some(StreamDecoder::new(self.format, self.limits).map_err(stream_bits_error)?);
+        }
+        if self.boundary {
+            self.block.clear();
+            self.boundary = false;
+        }
+        loop {
+            let input = self.pending.as_slice();
+            // Cap the next output slice before the decoder can write it. Also
+            // reserve before decoding so allocation failures cannot lose output.
+            let budget = self
+                .limits
+                .max_working_memory
+                .saturating_sub(Self::WORKING_MEMORY_BYTES)
+                / 2;
+            let remaining = budget.saturating_sub(self.block.len());
+            let mut output = [0u8; 1024];
+            let capacity = remaining.min(output.len());
+            let needed = self.block.len() + capacity;
+            if needed > self.block.capacity() {
+                // Geometric growth avoids quadratic copying. Charge twice the
+                // capacity so reallocating may hold both old and new buffers.
+                let target = needed
+                    .max(self.block.capacity().saturating_mul(2))
+                    .min(budget);
+                self.block
+                    .try_reserve_exact(target - self.block.len())
+                    .map_err(|_| {
+                        BitsError::new(
+                            BitsErrorKind::OutOfMemory,
+                            "inflater block allocation failed",
+                        )
+                    })?;
+            }
+            let Some(decoder) = self.decoder.as_mut() else {
+                return Err(BitsErrorKind::InvalidData.into());
+            };
+            let progress = decoder
+                .process(
+                    input,
+                    output
+                        .get_mut(..capacity)
+                        .ok_or(BitsErrorKind::InvalidData)?,
+                    false,
+                )
+                .map_err(stream_bits_error)?;
+            if progress.consumed > 0 {
+                self.pending = None;
+            }
+            self.block.extend(output.iter().take(progress.produced));
+            match progress.status {
+                StreamStatus::Finished => return Ok(()),
+                StreamStatus::BlockEnd => {
+                    self.boundary = true;
+                    return Ok(());
                 }
-                DeflateBlockCommand::Copy {
-                    mut length,
-                    distance,
-                } => {
-                    while length > 0 {
-                        let pos = self.block.len() - distance;
-                        let len = length.min(self.block.len() - pos);
-                        for i in 0..len {
-                            if let Some(v) = self.block.get(pos + i).copied() {
-                                self.block.push_back(v);
-                            }
-                        }
-                        length -= len;
+                StreamStatus::NeedsOutput if capacity == 0 => {
+                    return Err(BitsError::new(
+                        BitsErrorKind::OutOfMemory,
+                        "inflater block exceeds working-memory limit",
+                    ))
+                }
+                StreamStatus::NeedsOutput => (),
+                StreamStatus::NeedsInput => {
+                    self.pending = self.stream.next_u8()?;
+                    if self.pending.is_none() {
+                        let Some(decoder) = self.decoder.as_mut() else {
+                            return Err(BitsErrorKind::InvalidData.into());
+                        };
+                        let _ = decoder
+                            .process(&[], &mut [], true)
+                            .map_err(stream_bits_error)?;
+                        return Err(BitsErrorKind::UnexpectedEof.into());
                     }
                 }
             }
         }
-        let v = self.block.make_contiguous();
-        Ok(v.get(self.block_offset..))
     }
     #[must_use]
     pub fn to_bits(self) -> InflaterBits<'a, T> {
         InflaterBits {
-            buf: UnlimitedBuffer::new(),
             inf: self,
+            position: 0,
+            load: true,
         }
     }
 }
 
 pub struct InflaterBits<'a, T: Bits> {
-    buf: UnlimitedBuffer<u8>,
     inf: Inflater<'a, T>,
+    position: usize,
+    load: bool,
 }
 impl<T: Bits> Bits for InflaterBits<'_, T> {
     fn next_u8(&mut self) -> Result<Option<u8>, Error> {
-        if self.buf.is_empty() {
-            let Some(v) = self.inf.read_deflate_block()? else {
-                return Ok(None);
-            };
-            self.buf.append_slice(v);
+        loop {
+            if self.load {
+                if self.inf.read_deflate_block()?.is_none() {
+                    return Ok(None);
+                }
+                self.load = false;
+                self.position = 0;
+            }
+            if let Some(byte) = self.inf.block.get(self.position).copied() {
+                self.position += 1;
+                return Ok(Some(byte));
+            }
+            self.load = true;
         }
-        Ok(self.buf.pop_front())
     }
 }
-
-pub(crate) fn reverse_bits(v: u32, n: i32) -> u32 {
-    let mut a = 1;
-    let mut b = 1 << (n - 1);
-    let mut z = 0;
-    for i in 0..((n + 1) / 2) {
-        let i = (n - 1) + -2 * i;
-        z |= (v >> i) & a;
-        z |= (v << i) & b;
-        a <<= 1;
-        b >>= 1;
+impl<'a, T: Bits> InflaterBits<'a, T> {
+    pub fn is_finished(&self) -> bool {
+        self.position == self.inf.block.len() && self.inf.is_finished()
     }
-    z
+    pub fn total_in(&self) -> u64 {
+        self.inf.total_in()
+    }
+    pub fn total_out(&self) -> u64 {
+        self.inf.total_out()
+    }
+    pub fn into_inner(self) -> BitsWrapper<'a, T> {
+        self.inf.into_inner()
+    }
+}
+fn stream_bits_error(error: StreamError) -> BitsError {
+    let (kind, message) = match error.kind {
+        StreamErrorKind::UnexpectedEof => {
+            (BitsErrorKind::UnexpectedEof, "truncated DEFLATE stream")
+        }
+        StreamErrorKind::UnsupportedDictionary => (
+            BitsErrorKind::Unsupported,
+            "preset dictionary is unsupported",
+        ),
+        StreamErrorKind::AllocationFailure => {
+            (BitsErrorKind::OutOfMemory, "DEFLATE allocation failed")
+        }
+        StreamErrorKind::WorkingMemoryLimit => {
+            (BitsErrorKind::OutOfMemory, "DEFLATE working-memory limit")
+        }
+        StreamErrorKind::InputLimit => (BitsErrorKind::InvalidData, "DEFLATE input limit"),
+        StreamErrorKind::OutputLimit => (BitsErrorKind::InvalidData, "DEFLATE output limit"),
+        StreamErrorKind::HeaderLimit => (BitsErrorKind::InvalidData, "DEFLATE header limit"),
+        StreamErrorKind::BlockLimit => (BitsErrorKind::InvalidData, "DEFLATE block limit"),
+        _ => (BitsErrorKind::InvalidData, "invalid DEFLATE stream"),
+    };
+    BitsError::new(kind, message)
 }
 
 #[repr(u8)]
@@ -445,70 +290,34 @@ pub enum CompressLevel {
     BestCompression = 9,
     UberCompression = 10,
 }
-#[derive(Default)]
-pub struct DeflaterBuilder {
-    deflater: Deflater,
-}
-impl DeflaterBuilder {
-    pub fn set_compression_level(&mut self, level: CompressLevel) -> &mut Self {
-        self.deflater.compression_level = level;
-        self
-    }
-
-    pub fn set_write_zlib_header(&mut self, write_zlib_header: bool) -> &mut Self {
-        self.deflater.write_zlib_header = Some(write_zlib_header);
-        self
-    }
-}
-
-#[derive(Default)]
-pub struct Deflater {
-    writebuf: VecDeque<u8>,
-    readbuf: VecDeque<u8>,
-    compression_level: CompressLevel,
-    write_zlib_header: Option<bool>,
-}
-impl Drop for Deflater {
-    fn drop(&mut self) {
-        let _ = self.flush();
-    }
-}
-impl Deflater {
-    pub fn flush(&mut self) -> Result<(), BitsError> {
-        Ok(())
-    }
-    pub fn finish(mut self) -> Result<(), BitsError> {
-        self.flush()?;
-
-        Ok(())
-    }
-}
-impl MutBits for Deflater {
-    fn write_u8(&mut self, val: u8) -> Result<(), Error> {
-        self.writebuf.push_back(val);
-        todo!()
-    }
-}
-impl Bits for Deflater {
-    fn next_u8(&mut self) -> Result<Option<u8>, Error> {
-        Ok(self.readbuf.pop_front())
-    }
-}
-#[cfg(all(test, feature = "std"))]
+mod encoder;
+mod huffman;
+mod stream;
+pub use encoder::{DeflateFormat, Deflater, DeflaterBuilder};
+pub use stream::{
+    DecoderLimits, StreamDecoder, StreamEncoder, StreamError, StreamErrorKind, StreamProgress,
+    StreamStatus,
+};
+#[cfg(test)]
 mod tests {
+    #[cfg(feature = "std")]
     use crate::deflate::Inflater;
+    #[cfg(feature = "std")]
     use irox_bits::{BitsError, BitsWrapper, SharedCountingBits};
+    #[cfg(feature = "std")]
     use irox_tools::hash::SHA1;
+    #[cfg(feature = "std")]
     use irox_tools::{assert_eq_hex_slice, hex};
     // 6f3edd9512fe21e1aaa4e5691f00894a364612e4
     #[test]
+    #[cfg(feature = "std")]
     pub fn test_inflate1() -> Result<(), BitsError> {
         let file = std::fs::File::open("doc/td2.zlib")?;
         let file = std::io::BufReader::new(file);
         let file = SharedCountingBits::new(BitsWrapper::Owned(file));
         let mut inf = Inflater::new_zlib(BitsWrapper::Owned(file));
         let mut hash = SHA1::default();
-        while let Ok(Some(h)) = inf.read_deflate_block() {
+        while let Some(h) = inf.read_deflate_block()? {
             hash.write(h);
         }
         let hash = hash.finish();
@@ -517,13 +326,14 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "std")]
     pub fn test_inflate2() -> Result<(), BitsError> {
         let file = std::fs::File::open("doc/big.zlib")?;
         let file = std::io::BufReader::new(file);
         let file = SharedCountingBits::new(BitsWrapper::Owned(file));
         let mut inf = Inflater::new_zlib(BitsWrapper::Owned(file));
         let mut hash = SHA1::default();
-        while let Ok(Some(h)) = inf.read_deflate_block() {
+        while let Some(h) = inf.read_deflate_block()? {
             hash.write(h);
         }
         let hash = hash.finish();

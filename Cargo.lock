@@ -2110,8 +2110,10 @@ dependencies = [
 name = "irox-compression"
 version = "0.1.0"
 dependencies = [
+ "criterion",
  "irox-bits",
  "irox-tools",
+ "miniz_oxide 0.8.9",
 ]
 
 [[package]]
